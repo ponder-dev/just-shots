@@ -96,6 +96,13 @@ contextBridge.exposeInMainWorld('justshots', {
     return () => ipcRenderer.removeListener('progress', handler);
   },
 
+  // The first time a browser is needed it is fetched; this says which, and how far on, while it comes.
+  onFetch: (callback) => {
+    const handler = (_event, info) => callback(info);
+    ipcRenderer.on('fetching', handler);
+    return () => ipcRenderer.removeListener('fetching', handler);
+  },
+
   /* The window's language (the kit's, kit/lang.cjs): telling main which one
      the page is in, so its pickers and messages follow, and opening the
      tool's own issue page for a wrong translation. Neither takes a URL: main

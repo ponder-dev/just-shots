@@ -33,6 +33,7 @@ const app = el('app');
 const settings = Kit.store('justshots', {
   sizes: ['phone', 'desktop'],
   mySizes: [],
+  browsers: ['chromium'],
   scheme: 'light',
   reach: 'screen',   // full | screen | part (an older build kept 'top', which is the screen at 0)
   scroll: 0,
@@ -327,6 +328,37 @@ function addSize() {
   drawSizes();
   drawCount();
 }
+
+// The browsers: the same chips as the sizes, as many at once as wanted, never none (Chromium comes back).
+const BROWSERS = [['chromium', 'Chromium'], ['firefox', 'Firefox'], ['webkit', 'WebKit']];
+const BROWSER_NAME = Object.fromEntries(BROWSERS);
+const browserName = (id) => BROWSER_NAME[id] || id;
+const pickedBrowsers = new Set(settings.get('browsers').filter((id) => BROWSER_NAME[id]));
+if (!pickedBrowsers.size) pickedBrowsers.add('chromium');
+
+function drawBrowsers() {
+  const box = el('browsers');
+  box.replaceChildren();
+  for (const [id, name] of BROWSERS) {
+    const b = make('button', '', name);
+    b.type = 'button';
+    b.dataset.value = id;
+    b.setAttribute('aria-pressed', String(pickedBrowsers.has(id)));
+    b.addEventListener('click', () => {
+      if (pickedBrowsers.has(id)) {
+        if (pickedBrowsers.size === 1) return;   // the last one stays on, as the last size does
+        pickedBrowsers.delete(id);
+      } else pickedBrowsers.add(id);
+      b.setAttribute('aria-pressed', String(pickedBrowsers.has(id)));
+      settings.set('browsers', browsersWanted());
+      drawCount();
+    });
+    box.append(b);
+  }
+}
+// In their own order, whichever was clicked first.
+function browsersWanted() { return BROWSERS.map(([id]) => id).filter((id) => pickedBrowsers.has(id)); }
+drawBrowsers();
 
 const scheme = Kit.segmented(el('scheme'), [['light', t('Light')], ['dark', t('Dark')], ['both', t('Both')]], {
   value: settings.get('scheme'),
@@ -686,7 +718,7 @@ function plan() {
   if (comparing && compareTargets.length !== targets.length) return { mismatch: true };
   try {
     return P.planShots(targets, {
-      sizes, schemes: scheme.get(), full: reach.get() === 'full',
+      sizes, schemes: scheme.get(), full: reach.get() === 'full', browsers: browsersWanted(),
       compare: comparing ? compareTargets : null, sheet: true,
     });
   } catch (err) {
@@ -739,9 +771,26 @@ api.onProgress((p) => {
   });
 });
 
+// A browser is fetched the first time it is needed: one plain line, with how far on it is if the engine says.
+api.onFetch((f) => {
+  if (!busy) return;
+  const known = typeof f.fraction === 'number' && f.fraction > 0;
+  const name = browserName(f.browser);
+  run.working({
+    what: f.sizeMB
+      ? t('Getting {browser}, once (about {size} MB). It is kept for next time.', { browser: name, size: Kit.num(f.sizeMB) })
+      : t('Getting {browser}, once. It is kept for next time.', { browser: name }),
+    count: '',
+    fraction: known ? f.fraction : null,
+    unknown: !known,
+    file: '',
+  });
+});
+
 function request() {
   return {
     sizes: wanted(),
+    browsers: browsersWanted(),
     schemes: scheme.get(),
     full: reach.get() === 'full',
     scroll: reach.get() === 'screen' ? Number(scrollBox.value) : null,
@@ -884,10 +933,17 @@ function sizeWords(s) {
   return s.ratio && s.ratio !== 1 ? t('{width} by {height}, {ratio}x', { ...dims, ratio: s.ratio }) : t('{width} by {height}', dims);
 }
 
+// The browsers a run used, in the usual order.
+function browsersIn(shots) {
+  const seen = new Set((shots || []).map((s) => s.browser || 'chromium'));
+  return BROWSERS.map(([id]) => id).filter((id) => seen.has(id));
+}
+
 function shotLabel(s) {
   const light = s.scheme === 'dark' ? t('dark') : t('light');
   const bits = [sizeWords(s), light];
   if (s.full) bits.push(t('whole page'));
+  if (s.browser && (s.browser !== 'chromium' || (view && browsersIn(view.shots).length > 1))) bits.push(browserName(s.browser));
   if (s.pair === 'before') bits.push(t('before'));
   if (s.pair === 'after') bits.push(t('after'));
   return bits.join(', ');
@@ -992,9 +1048,31 @@ function drawShots() {
     sec.append(make('h3', '', name));
     const addr = first.finalUrl || input;
     sec.append(make('p', 'sh-addr mono', /^https?:/i.test(addr) ? addr : t('on this computer')));
-    const g = grid();
-    for (const s of list) g.append(tile('shot', s.file, shotLabel(s), t('{width} by {height} pixels, {size}', { width: Kit.num(s.pxWidth), height: Kit.num(s.pxHeight), size: sizeText(s.bytes) }), shotNotes(s), () => selectItem(s.file, s)));
-    sec.append(g);
+    const shotTile = (s) => tile('shot', s.file, shotLabel(s), t('{width} by {height} pixels, {size}', { width: Kit.num(s.pxWidth), height: Kit.num(s.pxHeight), size: sizeText(s.bytes) }), shotNotes(s), () => selectItem(s.file, s));
+    if (browsersIn(shots).length > 1) {
+      // Several browsers: under each page, one group for each size, and in it the browsers one after another.
+      const bySize = new Map();
+      for (const s of list) {
+        const k = `${s.size}|${s.full ? 'full' : 'top'}`;
+        if (!bySize.has(k)) bySize.set(k, []);
+        bySize.get(k).push(s);
+      }
+      const order = BROWSERS.map(([id]) => id);
+      for (const group of bySize.values()) {
+        const part = make('div', 'sh-size-group');
+        part.dataset.size = group[0].size;
+        part.append(make('h4', '', group[0].full ? t('{size}, whole page', { size: sizeWords(group[0]) }) : sizeWords(group[0])));
+        const gg = grid();
+        const sorted = group.map((s, i) => [s, i]).sort((a, b) => order.indexOf(a[0].browser || 'chromium') - order.indexOf(b[0].browser || 'chromium') || a[1] - b[1]);
+        for (const [s] of sorted) gg.append(shotTile(s));
+        part.append(gg);
+        sec.append(part);
+      }
+    } else {
+      const g = grid();
+      for (const s of list) g.append(shotTile(s));
+      sec.append(g);
+    }
     g2.append(sec);
   }
   if (shots.length) {
