@@ -558,4 +558,4 @@ function plainLoadError({ code, desc }) {
   return say().t('The page could not be loaded ({why}).', { why: d || code });
 }
 
-module.exports = { create, shotWindowOptions, sameStateSite };
+module.exports = { create, shotWindowOptions, sameStateSite, SHOWN_SCHEME };

@@ -1,0 +1,222 @@
+{
+  "playwright": "1.66.1",
+  "mirrors": [
+    "https://cdn.playwright.dev/dbazure/download/playwright",
+    "https://playwright.download.prss.microsoft.com/dbazure/download/playwright",
+    "https://cdn.playwright.dev"
+  ],
+  "firefox": {
+    "version": "162.0.1",
+    "builds": {
+      "mac26": {
+        "revision": "1589",
+        "path": "builds/firefox/1589/firefox-mac.zip",
+        "sha256": "07b3298c2a51fdc8a7cb3816345f19005166f577b389df193c2f806468ec036c",
+        "size": 123555696
+      },
+      "mac15": {
+        "revision": "1589",
+        "path": "builds/firefox/1589/firefox-mac.zip",
+        "sha256": "07b3298c2a51fdc8a7cb3816345f19005166f577b389df193c2f806468ec036c",
+        "size": 123555696
+      },
+      "mac14": {
+        "revision": "1589",
+        "path": "builds/firefox/1589/firefox-mac.zip",
+        "sha256": "07b3298c2a51fdc8a7cb3816345f19005166f577b389df193c2f806468ec036c",
+        "size": 123555696
+      },
+      "mac26-arm64": {
+        "revision": "1589",
+        "path": "builds/firefox/1589/firefox-mac-arm64.zip",
+        "sha256": "1d48210153238e1bee32531866cb920199d3acadc88abe8e17f3a8bdea9392e1",
+        "size": 115067341
+      },
+      "mac15-arm64": {
+        "revision": "1589",
+        "path": "builds/firefox/1589/firefox-mac-arm64.zip",
+        "sha256": "1d48210153238e1bee32531866cb920199d3acadc88abe8e17f3a8bdea9392e1",
+        "size": 115067341
+      },
+      "mac14-arm64": {
+        "revision": "1589",
+        "path": "builds/firefox/1589/firefox-mac-arm64.zip",
+        "sha256": "1d48210153238e1bee32531866cb920199d3acadc88abe8e17f3a8bdea9392e1",
+        "size": 115067341
+      },
+      "ubuntu22.04-x64": {
+        "revision": "1589",
+        "path": "builds/firefox/1589/firefox-ubuntu-22.04.zip",
+        "sha256": "fd5910fd9118e0f13345ab0e8a068086d1e3855dac45b19d10d29d6d221e4959",
+        "size": 121325833
+      },
+      "ubuntu24.04-x64": {
+        "revision": "1589",
+        "path": "builds/firefox/1589/firefox-ubuntu-24.04.zip",
+        "sha256": "9f77ed29d3605342ea3af5d9a39b900ca6d187ab56bd7dd2f0fcbbadc7d06324",
+        "size": 121325805
+      },
+      "ubuntu26.04-x64": {
+        "revision": "1589",
+        "path": "builds/firefox/1589/firefox-ubuntu-24.04.zip",
+        "sha256": "9f77ed29d3605342ea3af5d9a39b900ca6d187ab56bd7dd2f0fcbbadc7d06324",
+        "size": 121325805
+      },
+      "debian12-x64": {
+        "revision": "1589",
+        "path": "builds/firefox/1589/firefox-debian-12.zip",
+        "sha256": "4bf3cee9e3404b20b16858ec829279e5c752c6736192983f3c3934165fcecccf",
+        "size": 121325517
+      },
+      "debian13-x64": {
+        "revision": "1589",
+        "path": "builds/firefox/1589/firefox-debian-13.zip",
+        "sha256": "237d9d1bce586c90551cdcf8b7157b09e1af4601b58fd818290abe24d8f3ea28",
+        "size": 121325776
+      },
+      "ubuntu22.04-arm64": {
+        "revision": "1589",
+        "path": "builds/firefox/1589/firefox-ubuntu-22.04-arm64.zip",
+        "sha256": "095b22a1cb6acb6cc225f0245376b60c6a172969e88717e37b6dd82c96f6d703",
+        "size": 115879348
+      },
+      "ubuntu24.04-arm64": {
+        "revision": "1589",
+        "path": "builds/firefox/1589/firefox-ubuntu-24.04-arm64.zip",
+        "sha256": "a6cffa1eeff27aaffd44e5c46cb3fca571e5b16686967ddbaaaccfe69c458251",
+        "size": 115819716
+      },
+      "ubuntu26.04-arm64": {
+        "revision": "1589",
+        "path": "builds/firefox/1589/firefox-ubuntu-24.04-arm64.zip",
+        "sha256": "a6cffa1eeff27aaffd44e5c46cb3fca571e5b16686967ddbaaaccfe69c458251",
+        "size": 115819716
+      },
+      "debian12-arm64": {
+        "revision": "1589",
+        "path": "builds/firefox/1589/firefox-debian-12-arm64.zip",
+        "sha256": "1a85d67a15b4d5f5d8f775f015501bbd90dfc9da86a3e7f01f580ffcf7fb8ed0",
+        "size": 115878503
+      },
+      "debian13-arm64": {
+        "revision": "1589",
+        "path": "builds/firefox/1589/firefox-debian-13-arm64.zip",
+        "sha256": "f027af3e91ba9989e6e1eb5107fe37bc6d2a5418259f5a700d44278aa3951698",
+        "size": 115811450
+      },
+      "win64": {
+        "revision": "1589",
+        "path": "builds/firefox/1589/firefox-win64.zip",
+        "sha256": "2afcddb9c7b9a62f3c90a89c8ec6825295ea2c3fe0f62ccb53a8bde180fe2771",
+        "size": 134674376
+      }
+    }
+  },
+  "webkit": {
+    "version": "27.2",
+    "builds": {
+      "mac14": {
+        "revision": "2251",
+        "path": "builds/webkit/2251/webkit-mac-14.zip",
+        "sha256": "50ce5d7004274b01b106dda5ceee6703013b7bd0d0384457cd93a524ced34202",
+        "size": 86430592
+      },
+      "mac15": {
+        "revision": "2413",
+        "path": "builds/webkit/2413/webkit-mac-15.zip",
+        "sha256": "2fc8ce6c7db5b61c428028486ff1976c68174913d6ab1df33e59fc7a995148b7",
+        "size": 92474609
+      },
+      "mac26": {
+        "revision": "2413",
+        "path": "builds/webkit/2413/webkit-mac-26.zip",
+        "sha256": "ab42a5d279a4c283edee710c8d0211b6315ed24739e98ce62d14fc4387fc50b5",
+        "size": 93225312
+      },
+      "mac14-arm64": {
+        "revision": "2251",
+        "path": "builds/webkit/2251/webkit-mac-14-arm64.zip",
+        "sha256": "2754eca5bab8773a6b1315528e7d8f342977ace799b3a91314e1be0cb324ee49",
+        "size": 82217310
+      },
+      "mac15-arm64": {
+        "revision": "2413",
+        "path": "builds/webkit/2413/webkit-mac-15-arm64.zip",
+        "sha256": "2f8f07eee3a47d32d04631d8c1ee6eb45897634541bb374aedc33aff67bd770b",
+        "size": 84312705
+      },
+      "mac26-arm64": {
+        "revision": "2413",
+        "path": "builds/webkit/2413/webkit-mac-26-arm64.zip",
+        "sha256": "33342756fbc4a5252ba0d0ca3a8d98fd6ede82f4abad7bdef6b3196b3832cecf",
+        "size": 85014822
+      },
+      "ubuntu22.04-x64": {
+        "revision": "2413",
+        "path": "builds/webkit/2413/webkit-ubuntu-22.04.zip",
+        "sha256": "8f61cceba0569eae6ccf7f9df6de219c250fbbd736e458ccbc1613804d7153f1",
+        "size": 117956531
+      },
+      "ubuntu24.04-x64": {
+        "revision": "2413",
+        "path": "builds/webkit/2413/webkit-ubuntu-24.04.zip",
+        "sha256": "16c5b6a01d0208bb79e554f0d18d43099c98530ad0598f3b594e71e759c801ea",
+        "size": 114968517
+      },
+      "ubuntu26.04-x64": {
+        "revision": "2413",
+        "path": "builds/webkit/2413/webkit-ubuntu-26.04.zip",
+        "sha256": "bc42f3981a751908be69651e9e650471298db79e4c739222f591ed04fc3fcd08",
+        "size": 108442060
+      },
+      "debian12-x64": {
+        "revision": "2413",
+        "path": "builds/webkit/2413/webkit-debian-12.zip",
+        "sha256": "e0a35320d1aa151322f0dae2d8b950e0da40d3a73438bd58e5eda299fe677ebd",
+        "size": 115229751
+      },
+      "debian13-x64": {
+        "revision": "2413",
+        "path": "builds/webkit/2413/webkit-debian-13.zip",
+        "sha256": "1a6392f1b0f3196f029d1bdb2459dedfc0604d632e33e014fd5d16676eb27346",
+        "size": 108959962
+      },
+      "ubuntu22.04-arm64": {
+        "revision": "2413",
+        "path": "builds/webkit/2413/webkit-ubuntu-22.04-arm64.zip",
+        "sha256": "7ecb09b2452a1d20dbb2c092d2f7158d6ca556a099062a63144ac0c5c93ca07d",
+        "size": 109243039
+      },
+      "ubuntu24.04-arm64": {
+        "revision": "2413",
+        "path": "builds/webkit/2413/webkit-ubuntu-24.04-arm64.zip",
+        "sha256": "006ca853dc029070ed610c2fb866f7fb765162b1ab4ca039a6dd90c89ae2c2a5",
+        "size": 108983920
+      },
+      "ubuntu26.04-arm64": {
+        "revision": "2413",
+        "path": "builds/webkit/2413/webkit-ubuntu-26.04-arm64.zip",
+        "sha256": "88a199d4d020b105b2fea3304d438970bbd15de3109a225cd31be856dcf2dc0d",
+        "size": 106134943
+      },
+      "debian12-arm64": {
+        "revision": "2413",
+        "path": "builds/webkit/2413/webkit-debian-12-arm64.zip",
+        "sha256": "272b73c2cb03717355afd0ae78f4c85b3c3fbbde06fbca03600fc28260a06916",
+        "size": 109197181
+      },
+      "debian13-arm64": {
+        "revision": "2413",
+        "path": "builds/webkit/2413/webkit-debian-13-arm64.zip",
+        "sha256": "8eb4783a3d6d01c990806ea34e649df6db29de58b9bc785ea6acc77ab16127db",
+        "size": 106625520
+      },
+      "win64": {
+        "revision": "2413",
+        "path": "builds/webkit/2413/webkit-win64.zip",
+        "sha256": "f795a2955469a3f21cca805b4e9b891a88621a35a4f7a291527036dc39affa4f",
+        "size": 67566648
+      }
+    }
+  }
+}

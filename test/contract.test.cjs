@@ -71,8 +71,9 @@ test('pages are loaded in one file, and only that file', () => {
   const src = path.join(__dirname, '..', 'src');
   const hits = walk(src).filter((f) => /\.(js|cjs|mjs|html)$/.test(f) && LOADS.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(src, f));
   // main.cjs, the app's shell, loads its own window and the licences page from disk: that is not a page the person named.
-  // own-electron.cjs fetches the browser itself, once, checked against a pinned SHA-256 (CONTRACT.md section 2); it loads no page.
-  assert.deepEqual(hits.filter((h) => h !== 'main.cjs'), ['own-electron.cjs', 'shoot-electron.cjs']);
+  // own-electron.cjs fetches Electron itself, once, checked against a pinned SHA-256 (CONTRACT.md section 2); it loads no page.
+  // shoot-playwright.cjs loads the page for Firefox and WebKit, and serves a local file's own folder on 127.0.0.1.
+  assert.deepEqual(hits.filter((h) => h !== 'main.cjs'), ['own-electron.cjs', 'shoot-electron.cjs', 'shoot-playwright.cjs']);
 });
 
 test('the pure part has no require, no Electron and no network', () => {

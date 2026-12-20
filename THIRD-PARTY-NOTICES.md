@@ -9,14 +9,13 @@ Just Shots itself is GPL-3.0-or-later. See `LICENSE`.
 
 ## The short version, which is genuinely short
 
-**There is one third party component: Electron.**
+**There are two third party components: Electron, and playwright-core.**
 
-Just Shots vendors no binaries and has no runtime dependencies. Installed from npm, the command line gets Electron once, from Electron's own release page, checked against a pinned SHA-256 (`src/electron-pins.json`), into the user's cache folder. Nothing under
-`node_modules` ships except what electron-builder packs to make the app. There
-is no image library, no separate browser, no font, no model and no wasm module.
-
-The pictures are taken by the browser inside Electron itself, so the app needs
-nothing installed beside it. The one file that decodes or encodes pictures
+Just Shots vendors no binaries. Its one runtime dependency is playwright-core, a
+Node library with no dependencies of its own. There is no image library, no
+font and no model. By default the pictures are taken by the browser inside
+Electron itself, so the app needs nothing installed beside it. Only if you ask
+for Firefox or WebKit does it fetch them (see below). Installed from npm, the command line gets Electron once too, from Electron's own release page, checked against a pinned SHA-256 (`src/electron-pins.json`), into the user's cache folder. The one file that decodes or encodes pictures
 without it is `src/png.cjs`, which is our own.
 
 ## The network
@@ -44,6 +43,29 @@ draws the window and the pages, and takes the pictures. Node handles the files.
 - The command line borrows an Electron to take pictures (the one in this
   folder's `node_modules`, or the one named by `JUSTSHOTS_ELECTRON`).
 
+## playwright-core
+
+Drives Firefox and WebKit when you ask for pictures in them. Only its code is
+bundled, unmodified, and only for that.
+
+- Project: <https://playwright.dev>, source at
+  <https://github.com/microsoft/playwright>
+- **Licence: Apache-2.0.** Full text and its notice: `licenses/playwright-apache-2.0.txt`
+- The version is pinned exactly in `package.json` and `package-lock.json`.
+
+## Firefox and WebKit, fetched on first use
+
+These are not bundled and not in the download. When you first ask for pictures
+in one, Just Shots fetches the build that playwright-core's version names from
+Playwright's own download servers (about 80 to 130 MB), checks it against the
+SHA-256 listed in `src/browser-pins.json`, refuses it if it differs, and keeps it
+in your user cache folder. `scripts/pin-browsers.mjs` makes that list by
+downloading each build once. Firefox is under the Mozilla Public License 2.0,
+source at <https://firefox-source-docs.mozilla.org>; WebKit is under the
+GNU LGPL 2 and the BSD licences, source at <https://webkit.org>. Playwright
+builds them with small patches, published at
+<https://github.com/microsoft/playwright/tree/main/browser_patches>.
+
 ## What is not here
 
 No fonts are bundled: the interface uses the system UI font. No models, no
@@ -53,26 +75,26 @@ If any of that changes, this file changes with it in the same commit.
 
 ## Meeting the GPL terms
 
-Just Shots is GPL-3.0-or-later and bundles one MIT component, which is a small
+Just Shots is GPL-3.0-or-later and bundles one MIT and one Apache-2.0 component, which is a small
 obligation. It is met like this:
 
-0. **Compatibility.** MIT is compatible with the GPL in the direction that
-   matters: MIT code can be combined into a GPL work.
+0. **Compatibility.** MIT, and Apache-2.0 for GPL version 3, are compatible with the GPL in the direction that
+   matters: their code can be combined into a GPL work.
 1. **Notice.** This file, and the credits screen inside the app, name every
    bundled component, its licence and whether it was modified. Nothing was
    modified.
 2. **Licence texts.** Shipped in full, in `licenses/`, in the packaged app, and
-   readable from the footer without leaving the app. GPL v3 and the Electron
-   MIT text are both present.
+   readable from the footer without leaving the app. GPL v3, the Electron
+   MIT text and the Apache-2.0 text are all present.
 3. **Source.** Just Shots's own source is the repository this file is in:
    <https://github.com/ponder-dev/just-shots>. Electron's is linked above, and
    the build used is the published release, unmodified.
 4. **Replacing it.** Electron is packed by electron-builder from the version
    pinned in `package.json` and `package-lock.json`. Change the pin, run the
    build, and the app is built on your Electron instead. Nothing is patched.
-5. **Provenance.** There is no fetch script here, because there is nothing to
-   fetch. `package-lock.json` is the whole record of where the one component
-   came from.
+5. **Provenance.** `package-lock.json` is the record of where the two
+   components came from. `scripts/pin-browsers.mjs` and `src/browser-pins.json`
+   record where the browsers that are fetched later come from, and their hashes.
 
 If you would rather have the source on a disk than a link, ask and it will be
 sent.
