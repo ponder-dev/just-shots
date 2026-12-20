@@ -61,7 +61,7 @@ const PROMISE = 'Nothing is uploaded, and your originals are never touched.';
  * ====================================================================== */
 const BRIDGE = [
   'openSite', 'openLicences', 'revealFile', 'admitDropped', 'fileUrl',
-  'pickPages', 'resolve', 'forget', 'shoot', 'shootAgain', 'cancel', 'inspectPage', 'onProgress',
+  'pickPages', 'resolve', 'forget', 'shoot', 'shootAgain', 'cancel', 'inspectPage', 'onProgress', 'onFetch',
   // The window's language (the kit's, kit/lang.cjs): main follows it, a wrong translation
   // opens the tool's own issue page, and main reloads the window for a switch.
   'language', 'translationMistake', 'reloadWindow',
@@ -854,6 +854,182 @@ async function checkWhere(win) {
   }
 }
 
+
+/* --- the browsers ------------------------------------------------------------------------- */
+
+/*
+ * The Browsers setting beside Sizes: chips, Chromium on, never none, kept across a reload; what main
+ * hands the engine (options.browsers, and an onFetch that reaches the window as one plain line);
+ * each picture's label with its browser; the done screen grouped by page, then size, then browser;
+ * and "take them again and compare" keeping the choice. The engine is faked here (the real one
+ * learns browsers on another branch): it writes the pictures a run with those browsers would make.
+ * With JUSTSHOTS_SHOTS set, the setting and the done screen are pictured.
+ */
+// A small grey picture, made by hand: the fake engine needs real PNG bytes to write and show.
+function tinyPng(w = 40, h = 30) {
+  const zlib = require('node:zlib');
+  const crcTable = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc = (buf) => { let c = 0xffffffff; for (const b of buf) c = crcTable[(c ^ b) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const body = Buffer.concat([Buffer.from(type), data]); const sum = Buffer.alloc(4); sum.writeUInt32BE(crc(body)); return Buffer.concat([len, body, sum]); };
+  const head = Buffer.alloc(13); head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = 2;
+  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(w * 3, 0x70)]);
+  return Buffer.concat([PNG_SIGNATURE, chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(Buffer.concat(Array(h).fill(row)))), chunk('IEND', Buffer.alloc(0))]);
+}
+
+async function checkBrowsers(win) {
+  const js = (code) => win.webContents.executeJavaScript(code);
+  const until = (test, tries = 300) => js(`(async () => { for (let i = 0; i < ${tries * SLOW}; i++) { if (${test}) return true; await new Promise((r) => setTimeout(r, 100)); } return false; })()`);
+  const q = (sel) => `document.querySelector(${JSON.stringify(sel)})`;
+  const click = (sel) => js(`${q(sel)}.click()`);
+  const cdp = win.webContents.debugger;
+  const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'justshots-browsers-')));
+  const saved = path.join(base, 'saved');
+  fs.mkdirSync(saved);
+  fs.writeFileSync(path.join(base, 'home.html'), PAGE('Home'));
+  fs.writeFileSync(path.join(base, 'about.html'), PAGE('About us'));
+  dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [saved] });
+  const pressedNow = () => js(`[...document.querySelectorAll('#browsers button')].filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.value)`);
+  const pic = async (name) => {
+    if (!process.env.JUSTSHOTS_SHOTS) return;
+    fs.mkdirSync(process.env.JUSTSHOTS_SHOTS, { recursive: true });
+    await new Promise((r) => setTimeout(r, 350));
+    fs.writeFileSync(path.join(process.env.JUSTSHOTS_SHOTS, name + '.png'), (await win.webContents.capturePage()).toPNG());
+  };
+  const engine = require('../src/engine.cjs');
+  const realRun = engine.run;
+  const calls = [];
+  let gate = null;
+  let png = null;
+  // The fake run: says it is fetching, waits for the test, then writes one picture for each
+  // page, size, scheme and browser, in the order the real one will (page, size, scheme, browser).
+  engine.run = async (targets, options) => {
+    calls.push({ browsers: options.browsers, sizes: options.sizes, folder: options.folder });
+    if (gate && options.onFetch && options.browsers.includes('firefox')) {
+      options.onFetch({ browser: 'firefox', sizeMB: 80, folder: '/somewhere' });
+      await gate.promise;
+      options.onFetch({ browser: 'firefox', sizeMB: 80, fraction: 0.5 });
+      await gate.promise2;
+    }
+    fs.mkdirSync(options.folder, { recursive: true });
+    const shots = [];
+    const many = options.browsers.length > 1;
+    for (const t of targets) {
+      const stem = path.basename(t.file, '.html');
+      for (const size of options.sizes) {
+        const dims = size === 'phone' ? { width: 390, height: 844, ratio: 3 } : { width: 1440, height: 900, ratio: 1 };
+        for (const scheme of ['light']) {
+          for (const browser of options.browsers) {
+            let name = `${stem}_${size}_${scheme}${many ? '_' + browser : ''}.png`;
+            name = engine.writeNew(options.folder, name, png);
+            shots.push({ input: t.file, file: name, size, scheme, browser, full: false, ...dims, pxWidth: 40, pxHeight: 30, bytes: png.length, title: stem });
+          }
+        }
+      }
+    }
+    return { folder: options.folder, shots, composites: [], failed: [], skipped: [], warnings: [], tookMs: 5 };
+  };
+  try {
+    png = tinyPng();
+    cdp.attach('1.3');
+    await js(`window.localStorage.clear()`);
+    win.webContents.reload();
+    await until(`!!${q('#lines')}`, 50);
+    win.setContentSize(1280, 800);
+    for (const type of ['dragEnter', 'dragOver', 'drop']) {
+      await cdp.sendCommand('Input.dispatchDragEvent', { type, x: 360, y: 300, data: { items: [], files: [path.join(base, 'home.html'), path.join(base, 'about.html')], dragOperationsMask: 1 } });
+    }
+    await until(`${q('#start')}.classList.contains('landed')`, 50);
+    // The chips: Chromium alone to begin with, and the last one cannot be turned off.
+    const chips = await js(`[...document.querySelectorAll('#browsers button')].map((b) => b.textContent)`);
+    if (chips.join(',') !== 'Chromium,Firefox,WebKit') problems.push('the browser chips should be Chromium, Firefox and WebKit: ' + chips);
+    if ((await pressedNow()).join(',') !== 'chromium') problems.push('Chromium alone should be on to begin with: ' + await pressedNow());
+    await click('#browsers [data-value="chromium"]');
+    if ((await pressedNow()).join(',') !== 'chromium') problems.push('turning every browser off should not be allowed: ' + await pressedNow());
+    await click('#browsers [data-value="firefox"]');
+    await click('#browsers [data-value="webkit"]');
+    await click('#browsers [data-value="chromium"]');
+    if ((await pressedNow()).join(',') !== 'firefox,webkit') problems.push('more than one browser at once, Chromium off again: ' + await pressedNow());
+    await click('#browsers [data-value="chromium"]');
+    await click('#browsers [data-value="webkit"]');
+    // Kept: a reload brings the choice back.
+    win.webContents.reload();
+    await until(`!!${q('#lines')}`, 50);
+    for (const type of ['dragEnter', 'dragOver', 'drop']) {
+      await cdp.sendCommand('Input.dispatchDragEvent', { type, x: 360, y: 300, data: { items: [], files: [path.join(base, 'home.html'), path.join(base, 'about.html')], dragOperationsMask: 1 } });
+    }
+    await until(`${q('#start')}.classList.contains('landed')`, 50);
+    if ((await pressedNow()).join(',') !== 'chromium,firefox') problems.push('the browsers chosen should be kept across a reload: ' + await pressedNow());
+    // Two sizes, two browsers, two pages: 8 pictures.
+    for (const id of ['phone', 'tablet', 'desktop', 'wide']) {
+      const on = await js(`${q(`#sizes [data-value="${id}"]`)}.getAttribute('aria-pressed') === 'true'`);
+      if (on !== ['phone', 'desktop'].includes(id)) await click(`#sizes [data-value="${id}"]`);
+    }
+    await click('#side-tabs [role=tab]:nth-child(2)');
+    await pic('browsers-1-setting');
+    // The setting must still fit at the smallest window.
+    const { width, height, minHeight } = main.WINDOW_OPTIONS;
+    problems.push(...(await fitCheck(win, [[width, height], [width, minHeight]])).map((p) => 'with the browsers, ' + p));
+    win.setContentSize(1280, 800);
+
+    gate = {};
+    gate.promise = new Promise((r) => { gate.go = r; });
+    gate.promise2 = new Promise((r) => { gate.go2 = r; });
+    await click('#go');
+    await until(`/Firefox/.test(${q('#run')}.textContent)`, 100);
+    const line = await js(`${q('#run')}.textContent`);
+    if (!/Getting Firefox, once \(about 80 MB\)/.test(line)) problems.push('while a browser is fetched the window should say so in one plain line: ' + line);
+    await pic('browsers-2-fetching');
+    gate.go();
+    await until(`${q('#run .k-run-bar')}.classList.contains('unknown') === false`, 30);
+    const half = await js(`({ line: ${q('#run')}.textContent, fill: ${q('#run .k-run-fill')}.style.width })`);
+    if (!/Firefox/.test(half.line) || !/^5\d(\.\d+)?%$/.test(half.fill)) problems.push('progress given by the engine should show on the bar: ' + JSON.stringify(half));
+    gate.go2();
+    await until(`document.getElementById('app').dataset.view === 'results'`, 200);
+    await until(`[...document.querySelectorAll('.sh-shot img')].every((i) => i.complete)`, 100);
+    gate = null;
+    if (!calls.length || calls[0].browsers.join(',') !== 'chromium,firefox') problems.push('the engine should be given options.browsers in order: ' + JSON.stringify(calls[0]));
+    const done = await js(`({
+      titles: [...document.querySelectorAll('.sh-shot[data-kind="shot"] .sh-title')].map((n) => n.textContent),
+      groups: [...document.querySelectorAll('.sh-page')].map((p) => ({ page: p.querySelector('h3').textContent, groups: [...p.querySelectorAll('.sh-size-group')].map((g) => ({ head: g.querySelector('h4').textContent, tiles: [...g.querySelectorAll('.sh-title')].map((n) => n.textContent) })) })),
+    })`);
+    const want = (size, dims) => [`${size}, ${dims}, light, Chromium`, `${size}, ${dims}, light, Firefox`];
+    if (!done.titles.includes('Phone, 390 by 844, light, Firefox') || !done.titles.includes('Desktop, 1440 by 900, light, Chromium')) problems.push('each picture should say its browser: ' + JSON.stringify(done.titles));
+    const expectGroups = [
+      { head: 'Phone, 390 by 844', tiles: want('Phone', '390 by 844') },
+      { head: 'Desktop, 1440 by 900', tiles: want('Desktop', '1440 by 900') },
+    ];
+    if (done.groups.length !== 2 || done.groups.some((g) => JSON.stringify(g.groups) !== JSON.stringify(expectGroups))) problems.push('the done screen should group by page, then size, then browser: ' + JSON.stringify(done.groups));
+    await pic('browsers-3-done');
+    // Take them again and compare: the same browsers, and each pair within its browser.
+    const before = calls.length;
+    await click('#again-compare');
+    await until(`document.getElementById('app').dataset.view === 'results'`, 200);
+    await until(`[...document.querySelectorAll('.sh-shot img')].every((i) => i.complete)`, 100);
+    if (calls.length !== before + 1 || calls[before].browsers.join(',') !== 'chromium,firefox') problems.push('taking them again should keep the browsers: ' + JSON.stringify(calls[before]));
+    const again = await js(`[...document.querySelectorAll('.sh-shot[data-kind="shot"] .sh-title')].map((n) => n.textContent)`);
+    if (again.filter((t) => /Firefox, before$/.test(t)).length !== 4 || again.filter((t) => /Firefox, after$/.test(t)).length !== 4) problems.push('each browser should be paired with itself, before and after: ' + JSON.stringify(again));
+    // One browser, not Chromium: its name is still said. Only Chromium alone leaves it out.
+    await click('#change-settings');
+    await until(`document.getElementById('app').dataset.view === 'setup'`, 50);
+    await click('#browsers [data-value="chromium"]');
+    const only = await pressedNow();
+    if (only.join(',') !== 'firefox') problems.push('Chromium turned off again leaves Firefox: ' + only);
+    await click('#go');
+    await until(`document.getElementById('app').dataset.view === 'results'`, 200);
+    const one = await js(`[...document.querySelectorAll('.sh-shot[data-kind="shot"] .sh-title')].map((n) => n.textContent)`);
+    if (!one.length || one.some((t) => !/, Firefox$/.test(t))) problems.push('a run in Firefox alone should say Firefox: ' + JSON.stringify(one));
+    if (await js(`document.querySelectorAll('.sh-size-group').length`)) problems.push('one browser needs no groups by size');
+  } catch (err) {
+    problems.push('browsers: ' + (err && err.stack || err));
+  } finally {
+    engine.run = realRun;
+    try { cdp.detach(); } catch (e) { /* detached */ }
+    await js(`window.localStorage.clear()`).catch(() => {});
+    win.setContentSize(1280, 800);
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+}
+
 /* --- the settings never scroll out of sight ---------------------------------------------- */
 
 /*
@@ -1438,6 +1614,7 @@ app.whenReady().then(async () => {
   await checkLayout(win);
   await checkWhere(win);
   await checkFit(win);
+  await checkBrowsers(win);
   await checkYourTurn(win);
   await checkLanguageSwitch(win);
   await checkTheWalk(win);

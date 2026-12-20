@@ -233,3 +233,6 @@
 .sh-picker-box { position: absolute; left: var(--bx, 0%); top: var(--by, 0%); width: var(--bw, 0%); height: var(--bh, 0%); min-width: 6px; min-height: 6px; box-sizing: border-box; outline: 3px solid var(--accent); outline-offset: 0; pointer-events: none; }
 .sh-picker-box[hidden] { display: none; }
 .sh-work:not([data-view="setup"]) .sh-picker { display: none; }
+
+.sh-size-group { margin-top: var(--space-3); }
+.sh-size-group > h4 { margin: 0 0 var(--space-2); font-size: var(--size-md); color: var(--muted); }

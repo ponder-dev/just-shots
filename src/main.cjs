@@ -374,6 +374,23 @@ function cssText(value) {
   return text;
 }
 
+// The browsers the window asked for: plan.js checks them and puts them in order; none means Chromium alone.
+const BROWSER_IDS = ['chromium', 'firefox', 'webkit'];
+function browsersOf(list) {
+  const named = (Array.isArray(list) ? list : []).map(String).filter((b) => BROWSER_IDS.includes(b));
+  const picked = named.length ? named : ['chromium'];
+  return typeof planLib.parseBrowsers === 'function' ? planLib.parseBrowsers(picked) : BROWSER_IDS.filter((b) => picked.includes(b));
+}
+
+// What the page is told while a browser is fetched: the engine's own word, and only plain values.
+function fetchNote(info) {
+  const f = info || {};
+  const out = { browser: BROWSER_IDS.includes(f.browser) ? f.browser : 'chromium', sizeMB: Number(f.sizeMB) > 0 ? Math.round(Number(f.sizeMB)) : null };
+  const frac = typeof f.fraction === 'number' ? f.fraction : (f.total > 0 && f.done >= 0 ? f.done / f.total : null);
+  if (frac !== null && Number.isFinite(frac)) out.fraction = Math.max(0, Math.min(1, frac));
+  return out;
+}
+
 function parseOptions(request) {
   const r = request || {};
   const sizes = Array.isArray(r.sizes) && r.sizes.length ? r.sizes.map(String) : ['desktop'];
@@ -388,6 +405,7 @@ function parseOptions(request) {
   planLib.checkWhere({ full: !!r.full, selector, scroll });
   return {
     sizes, schemes, full: !!r.full, slider: !!r.slider, sheet: r.sheet !== false,
+    browsers: browsersOf(r.browsers),
     selector, scroll, waitFor: waitSelector ? planLib.waitForSelector(waitSelector) : null,
     labels: Array.isArray(r.labels) ? planLib.pairLabels(r.labels.map(String)).labels : null,
     waitMs: wait * 1000, offline: r.offline === undefined ? switches.OFFLINE : !!r.offline,
@@ -436,6 +454,7 @@ async function shoot(request) {
       ...options, folder, shooter, ctl: mine,
       compare: comparing ? pending.compare.targets : null,
       onProgress: (p) => send('progress', p),
+      onFetch: (info) => send('fetching', fetchNote(info)),
     });
     lastRun = { options, folder: result.folder, comparing, result };
     return { ok: true, view: viewOf(result) };
@@ -467,8 +486,9 @@ async function shootAgain() {
     const result = await engine().run(pending.main.targets, {
       ...lastRun.options, folder: lastRun.folder, shooter, ctl: mine, compare: null, sheet: false, slider: false,
       onProgress: (p) => send('progress', { ...p, fraction: (p.fraction || 0) * 0.9 }),
+      onFetch: (info) => send('fetching', fetchNote(info)),
     });
-    const key = (s) => [s.input, s.size, s.scheme, s.full ? 'full' : 'top'].join('|');
+    const key = (s) => [s.input, s.size, s.scheme, s.browser || 'chromium', s.full ? 'full' : 'top'].join('|');
     const was = new Map(earlier.shots.map((s) => [key(s), s]));
     const composites = [];
     const shots = [];
