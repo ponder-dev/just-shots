@@ -1,0 +1,140 @@
+'use strict';
+
+/*
+ * The command line's shooter: starts Electron running shoot-main.cjs and talks
+ * to it in JSON lines (CONTRACT.md section 1). Nothing here loads a page; the
+ * browser does, in its own process, and this only asks. Pictures come back as
+ * files in a throwaway folder that close() removes.
+ */
+
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+const readline = require('node:readline');
+
+function findElectron() {
+  const named = process.env.JUSTSHOTS_ELECTRON;
+  if (named) return fs.existsSync(named) ? named : null;
+  try {
+    const bin = require(path.join(__dirname, '..', 'node_modules', 'electron'));
+    if (typeof bin === 'string' && fs.existsSync(bin)) return bin;
+  } catch (e) { /* not installed here */ }
+  return null;
+}
+
+// How the command line and its browser talk. On the Mac and Linux, JSON lines over the browser's
+// stdin and stdout. On Windows Electron is a program with no console, and its stdin is closed the
+// moment it starts (the browser then quit at once, exit 0, nothing on stderr), so there the two talk
+// over the child-process message channel instead. JUSTSHOTS_TRANSPORT=ipc or stdin forces either.
+function transportFor(platform = process.platform, env = process.env) {
+  if (env.JUSTSHOTS_TRANSPORT === 'ipc' || env.JUSTSHOTS_TRANSPORT === 'stdin') return env.JUSTSHOTS_TRANSPORT;
+  return platform === 'win32' ? 'ipc' : 'stdin';
+}
+
+function fail(code, message, extra = {}) {
+  return Object.assign(new Error(message), { code }, extra);
+}
+
+function create({ version = '0' } = {}) {
+  const electron = findElectron();
+  if (!electron) throw fail('no-electron', 'There is no browser to take pictures with here. Install the Just Shots app, or set JUSTSHOTS_ELECTRON to an Electron program.');
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'justshots-run-'));
+  const transport = transportFor();
+  const env = { ...process.env, JUSTSHOTS_VERSION: version, JUSTSHOTS_TRANSPORT: transport };
+  delete env.ELECTRON_RUN_AS_NODE;
+  const args = [path.join(__dirname, 'shoot-main.cjs')];
+  if (process.platform === 'linux') args.unshift('--no-sandbox');
+  const child = spawn(electron, args, { env, stdio: transport === 'ipc' ? ['pipe', 'pipe', 'pipe', 'ipc'] : ['pipe', 'pipe', 'pipe'] });
+  let dead = null;
+  let nextId = 1;
+  const waiting = new Map();
+  let stderr = '';
+  let onReady;
+  const ready = new Promise((resolve, reject) => { onReady = { resolve, reject }; });
+  ready.catch(() => {});
+  child.stderr.on('data', (d) => { stderr = (stderr + d).slice(-2000); });
+  const onReply = (msg) => {
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.ready) { onReady.resolve(); return; }
+    const w = waiting.get(msg.id);
+    if (!w) return;
+    waiting.delete(msg.id);
+    if (msg.ok) w.resolve(msg.result);
+    else w.reject(fail(msg.code, msg.message, msg.status ? { status: msg.status } : {}));
+  };
+  if (transport === 'ipc') child.on('message', onReply);
+  else {
+    readline.createInterface({ input: child.stdout }).on('line', (line) => {
+      let msg;
+      try { msg = JSON.parse(line); } catch (e) { return; }
+      onReply(msg);
+    });
+  }
+  const tell = (msg, done) => {
+    if (transport === 'ipc') child.send(msg, done);
+    else child.stdin.write(`${JSON.stringify(msg)}\n`, done);
+  };
+  const end = (err) => {
+    if (!dead) dead = err;
+    onReady.reject(dead);
+    for (const w of waiting.values()) w.reject(dead);
+    waiting.clear();
+  };
+  child.on('error', (e) => end(fail('capture-failed', `The browser could not start (${e.message}).`)));
+  child.on('exit', (code) => end(fail('capture-failed', `The browser stopped (${code})${stderr.trim() ? `: ${stderr.trim().split('\n').pop().slice(0, 200)}` : ''}.`)));
+
+  function ask(msg, ctl) {
+    if (dead) return Promise.reject(dead);
+    if (ctl && ctl.cancelled) return Promise.reject(fail('cancelled', 'Stopped.', { cancelled: true }));
+    return ready.then(() => new Promise((resolve, reject) => {
+      const id = nextId++;
+      let hook = null;
+      const settle = (fn) => (v) => { if (hook) ctl.off(hook); fn(v); };
+      if (ctl) {
+        hook = () => {
+          waiting.delete(id);
+          dead = fail('cancelled', 'Stopped.', { cancelled: true });
+          child.kill('SIGKILL');
+          reject(dead);
+        };
+        ctl.on(hook);
+      }
+      waiting.set(id, { resolve: settle(resolve), reject: settle(reject) });
+      tell({ id, ...msg }, (e) => { if (e && waiting.has(id)) { waiting.delete(id); reject(fail('capture-failed', 'The browser did not answer.')); } });
+    }));
+  }
+
+  return {
+    async shoot(job, { ctl = null } = {}) {
+      const out = path.join(work, `${nextId}-${process.hrtime.bigint()}.png`);
+      const result = await ask({ op: 'shoot', job, out }, ctl);
+      if (!fs.existsSync(out)) return result;
+      const png = fs.readFileSync(out);
+      fs.rmSync(out, { force: true });
+      return { ...result, png };
+    },
+    async draw({ svg, width, height, assets = {} }) {
+      const out = path.join(work, `draw-${process.hrtime.bigint()}.png`);
+      const files = {};
+      for (const [key, value] of Object.entries(assets)) {
+        if (Buffer.isBuffer(value)) { const f = path.join(work, `asset-${key.replace(/[^\w.-]/g, '_')}`); fs.writeFileSync(f, value); files[key] = f; } else files[key] = value;
+      }
+      await ask({ op: 'draw', svg, width, height, assets: files, out }, null);
+      const png = fs.readFileSync(out);
+      fs.rmSync(out, { force: true });
+      return png;
+    },
+    async close() {
+      if (!dead) { try { tell({ op: 'quit' }); if (transport === 'ipc') child.disconnect(); else child.stdin.end(); } catch (e) { /* gone */ } }
+      await new Promise((resolve) => {
+        if (child.exitCode !== null || child.signalCode) { resolve(); return; }
+        const t = setTimeout(() => { child.kill('SIGKILL'); }, 3000);
+        child.on('exit', () => { clearTimeout(t); resolve(); });
+      });
+      fs.rmSync(work, { recursive: true, force: true });
+    },
+  };
+}
+
+module.exports = { create, findElectron, transportFor };

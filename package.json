@@ -1,0 +1,55 @@
+{
+  "name": "justshots",
+  "productName": "Just Shots",
+  "version": "1.0.0",
+  "description": "Take pictures of a web page or a list of pages at phone, tablet and desktop sizes, light and dark, and compare two versions, on your own machine.",
+  "author": {
+    "name": "PonderDev",
+    "url": "https://ponderdev.com"
+  },
+  "homepage": "https://ponderdev.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ponder-dev/just-shots.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ponder-dev/just-shots/issues"
+  },
+  "license": "GPL-3.0-or-later",
+  "desktopName": "com.ponderdev.justshots.desktop",
+  "main": "src/main.cjs",
+  "bin": {
+    "justshots": "src/cli.cjs"
+  },
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test:window": "node scripts/electron.cjs test/window.test.cjs",
+    "licences": "node scripts/make-licenses.mjs",
+    "icon": "npm run icon:svg && npm run icon:raster && npm run icon:icns",
+    "icon:png": "npm run icon:svg && npm run icon:raster",
+    "icon:ensure": "node scripts/ensure-icon.cjs",
+    "icon:svg": "node scripts/make-icon.mjs",
+    "icon:raster": "node scripts/electron.cjs scripts/icons.cjs",
+    "icon:icns": "./scripts/make-icns.sh",
+    "cli": "node src/cli.cjs",
+    "test": "node test/plan.test.cjs && node test/pick.test.cjs && node test/engine.test.cjs && node test/safety.test.cjs && node test/cli.test.cjs && node test/pagecheck.test.cjs && node test/pickpoint.test.cjs && node test/trial.test.cjs && node test/contract.test.cjs && node test/skill.test.cjs && node test/windows.test.cjs && node test/linux-launcher.test.cjs",
+    "postinstall": "node scripts/link-skill.cjs",
+    "dist:mac": "npm run icon && npm run licences && electron-builder --mac",
+    "dist:win": "npm run licences && electron-builder --win",
+    "dist:linux": "npm run icon:ensure && npm run licences && electron-builder --linux",
+    "dist": "npm run icon && npm run licences && electron-builder --mac --win --linux"
+  },
+  "devDependencies": {
+    "electron": "^43.3.0",
+    "electron-builder": "^26.15.3"
+  },
+  "files": [
+    "src/**/*",
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.md",
+    "licenses/**/*",
+    "agents/**/*",
+    "scripts/link-skill.cjs"
+  ]
+}

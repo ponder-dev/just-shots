@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+
+<!-- Built from the kit: the page, the start screen, the run part and the
+     footer come from kit/ (bin/kit-sync). The policy, the drag strip and the
+     footer are left alone. -->
+
+<!-- Strict on purpose. This window loads nothing from the network: the pages
+     being shot are loaded by the engine in windows of their own, never here.
+     style-src has no 'unsafe-inline', so every visual state is a class or a
+     custom property set from script, never a style attribute. The pictures
+     just taken are shown through justshots-media:, which serves only files
+     the engine wrote. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: justshots-media:; media-src 'self' justshots-media:;">
+
+<title>Just Shots</title>
+<!-- The kit first, then this tool's own rules. kit/ is put here by
+     bin/kit-sync and never edited by hand; kit.lock records what it is. -->
+<link rel="stylesheet" href="kit/kit.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Space for the mac traffic lights, which sit over the content. The whole
+     strip drags the window. -->
+<div class="titlebar"></div>
+
+<main id="app" data-view="setup">
+  <!-- Two panes (the family layout, FLOWS.md): on the left, scrolling on its own, what to
+       shoot (the start screen, then the one input row), the choices folded into groups, and at
+       the foot the one main button with the run part under it; on the right, the pictures
+       live: what will be made before a run, then the pictures. Below 900 wide it stacks, the
+       foot sticking to the window's edge. data-view on #app says which of setup, running and
+       results the right pane shows. -->
+  <div class="sh-work" id="work" data-view="setup">
+    <div class="sh-side">
+      <div class="sh-side-scroll">
+        <div id="start"></div>
+
+        <div class="after-file sh-choices">
+          <p class="sh-fetched" id="fetched"></p>
+          <ul class="k-notes" id="resolve-notes"></ul>
+          <details class="sh-fold sh-pages" id="pages-fold" hidden>
+            <summary><span class="sh-fold-title" id="pages-title"></span></summary>
+            <ul class="k-list sh-targets" id="targets"></ul>
+          </details>
+
+          <div id="setup">
+            <!-- The choices in tabs, so none sits under a scroll: one panel shows at a time (Kit.tabs),
+                 and the main button stays in view under them whichever is open. -->
+            <div id="side-tabs" class="k-settings-tabs"></div>
+
+            <section class="k-section sh-panel" id="panel-sizes">
+              <div id="sizes" class="k-chips"></div>
+              <div class="sh-custom">
+                <input type="text" class="k-input sh-size" id="custom-size" placeholder="1280x720@2" spellcheck="false" autocomplete="off" data-t-aria-label="A size of your own">
+                <button type="button" class="btn btn-ghost btn-tight" id="add-size" data-t>Add a size</button>
+              </div>
+              <p class="k-error" id="size-error"></p>
+              <p class="hint sh-aside" data-t>A size is the width and height of the window, then an optional pixel ratio after an @. Phone and tablet are taken the way a touch screen shows the page.</p>
+            </section>
+
+            <section class="k-section sh-panel" id="panel-look" hidden>
+              <div class="sh-field">
+                <label data-t>Light or dark</label>
+                <div id="scheme"></div>
+                <p class="hint sh-aside" data-t>A page that follows the system setting changes with this. One that does not looks the same in both.</p>
+              </div>
+            </section>
+
+            <!-- Where on the page the picture is taken: one of three, and what to wait for first. -->
+            <section class="k-section sh-panel" id="panel-part" hidden>
+              <div class="sh-field">
+                <label id="where-label" data-t>Where on the page</label>
+                <div class="sh-radios" role="radiogroup" aria-labelledby="where-label">
+                  <label class="sh-check"><input type="radio" name="where" value="full"> <span data-t>The whole page</span></label>
+                  <label class="sh-check"><input type="radio" name="where" value="screen"> <span data-t>The screen, part way down</span></label>
+                  <label class="sh-check"><input type="radio" name="where" value="part"> <span data-t>One part of the page</span></label>
+                </div>
+                <div class="sh-where-box" id="where-screen" hidden>
+                  <input type="range" id="scroll" min="0" max="100" step="25" list="scroll-stops" data-t-aria-label="How far down the page">
+                  <datalist id="scroll-stops"><option value="0"></option><option value="25"></option><option value="50"></option><option value="75"></option><option value="100"></option></datalist>
+                  <div class="sh-ends"><span data-t>Top</span><span id="scroll-say"></span><span data-t>Bottom</span></div>
+                </div>
+                <div class="sh-where-box" id="where-part" hidden>
+                  <input type="text" class="k-input sh-css" id="part-css" spellcheck="false" autocomplete="off" placeholder=".card" data-t-aria-label="The part of the page, as a CSS selector">
+                  <div class="sh-row sh-css-row">
+                    <button type="button" class="btn btn-ghost btn-tight" id="part-show" data-t>Show me the page to click on</button>
+                    <button type="button" class="btn btn-ghost btn-tight" id="part-check" data-t>Check it</button>
+                  </div>
+                  <p class="hint" id="part-say" aria-live="polite"></p>
+                </div>
+                <p class="hint sh-aside" id="reach-hint"></p>
+              </div>
+              <div class="sh-field">
+                <label class="sh-check"><input type="checkbox" id="wait-on"> <span data-t>Wait for something to appear</span></label>
+                <div class="sh-where-box" id="wait-box" hidden>
+                  <input type="text" class="k-input sh-css" id="wait-css" spellcheck="false" autocomplete="off" placeholder=".chart canvas" data-t-aria-label="What to wait for, as a CSS selector">
+                  <div class="sh-row sh-css-row">
+                    <button type="button" class="btn btn-ghost btn-tight" id="wait-pick" data-t>Pick it on the page</button>
+                    <button type="button" class="btn btn-ghost btn-tight" id="wait-check" data-t>Check it</button>
+                  </div>
+                  <p class="hint" id="wait-say" aria-live="polite"></p>
+                </div>
+                <p class="hint sh-aside" data-t>The picture is taken once this shows up on the page, up to the time set under Save. If it never does, the picture is taken anyway and says so.</p>
+              </div>
+            </section>
+
+            <section class="k-section sh-panel" id="panel-compare" hidden>
+              <label class="sh-check"><input type="checkbox" id="compare-on"> <span data-t>Set each page beside another version of it</span></label>
+              <div class="k-reveal" id="compare-box" hidden>
+                <textarea class="k-input sh-lines" id="compare-text" rows="2" spellcheck="false" data-t-aria-label="Addresses to compare with" placeholder="staging.example.com/pricing"></textarea>
+                <div class="sh-row sh-compare-row">
+                  <button type="button" class="btn btn-ghost btn-tight" id="compare-choose" data-t>Choose pages or a list</button>
+                  <input type="text" class="k-input sh-label" id="label-a" maxlength="40" spellcheck="false" autocomplete="off" data-t-aria-label="Name for the pages above" data-t-placeholder="Before">
+                  <input type="text" class="k-input sh-label" id="label-b" maxlength="40" spellcheck="false" autocomplete="off" data-t-aria-label="Name for the pages to compare with" data-t-placeholder="After">
+                  <span class="hint" id="compare-state"></span>
+                </div>
+                <p class="hint sh-aside" data-t>One for each page above, in the same order. The pages above are the first side, on the left; these are the second, on the right, and the picture says which is which. Each pair comes out as two pictures and one with them side by side.</p>
+              </div>
+            </section>
+
+            <section class="k-section sh-panel" id="panel-save" hidden>
+              <div class="sh-field">
+                <label for="wait" data-t>Waiting for a page</label>
+                <select id="wait"></select>
+                <p class="hint sh-aside" data-t>It waits for the page and its fonts to load and the network to go quiet. If that takes longer, it takes the picture anyway and says so. A change a script makes on a timer is not waited for.</p>
+              </div>
+              <div class="sh-field">
+                <label class="sh-check"><input type="checkbox" id="offline"> <span data-t>Only pages on this computer</span></label>
+                <p class="hint sh-aside" data-t>Any address on the internet is refused. Local files and servers on this computer still load.</p>
+              </div>
+              <div class="sh-field">
+                <label class="sh-check"><input type="checkbox" id="family-name"> <span data-t>Name the folder after the page</span></label>
+                <p class="hint sh-aside" id="where-hint"></p>
+              </div>
+            </section>
+
+            <!-- The run card (working, done, failed) is not here: it stands in the foot, under the
+                 main button, while the choices are put away (see setView in app.js).
+                 It is the kit's Kit.run, with no tab of its own. -->
+          </div>
+        </div>
+      </div>
+
+      <!-- The foot of the left column, always in view: what will be made, the one main button, and
+           what happens once it is pressed (working, done and failed, from the kit: Kit.run). -->
+      <div class="sh-foot" id="foot">
+        <p class="k-note" id="note"></p>
+        <button type="button" class="btn btn-primary btn-wide k-action" id="go" data-t>Take the pictures</button>
+        <div id="run"></div></div>
+    </div>
+
+    <section class="sh-pane" id="pane" aria-live="polite" data-k-scrolls>
+      <!-- Picking a part of the page by clicking it: a picture of the page, shown while the person picks. -->
+      <section id="picker" class="sh-picker" hidden>
+        <div class="sh-plan-head">
+          <h2 id="picker-title"></h2>
+          <button type="button" class="btn btn-ghost btn-tight" id="picker-close" data-t>Close</button>
+        </div>
+        <p class="hint" id="picker-say" aria-live="polite"></p>
+        <div class="sh-picker-scroll" id="picker-scroll">
+          <div class="sh-picker-stage" id="picker-stage">
+            <img id="picker-img" alt="">
+            <span class="sh-picker-box" id="picker-box" hidden></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Before a run, and while it works: what will be made, dimmed. -->
+      <div id="plan" class="sh-plan">
+        <div class="sh-plan-head">
+          <h2 data-t>What will be made</h2>
+          <p class="hint" id="plan-count"></p>
+        </div>
+        <p class="sh-plan-empty" id="plan-empty"></p>
+        <div id="plan-pages"></div>
+      </div>
+
+      <section id="results" hidden>
+        <ul class="k-notes" id="result-notes"></ul>
+        <div class="sh-bar">
+          <button type="button" class="btn btn-ghost" id="again-compare" data-t-title="Take the same pictures again and set each beside the one you have" data-t>Take them again and compare</button>
+          <button type="button" class="btn btn-ghost" id="change-settings" data-t>Change the choices</button>
+        </div>
+        <p class="k-note" id="again-note"></p>
+        <div class="sh-stage" id="stage" hidden>
+          <div class="sh-stage-bar">
+            <span class="sh-stage-name"><span id="stage-name"></span> <span class="sh-stage-size" id="stage-size"></span></span>
+            <span class="sh-stage-tools">
+              <button type="button" class="btn btn-ghost btn-tight" id="stage-slider" hidden data-t>Slide between</button>
+              <button type="button" class="btn btn-ghost btn-tight" id="stage-show" data-t>Show me the file</button>
+              <button type="button" class="btn btn-ghost btn-tight" id="stage-open" data-t>Full size</button>
+            </span>
+          </div>
+          <div class="sh-stage-zoom" id="stage-zoom">
+            <button type="button" class="btn btn-ghost btn-tight" id="stage-zoom-out" data-t-aria-label="Zoom out" data-t-title="Zoom out (minus)">&minus;</button>
+            <span class="sh-stage-pct" id="stage-zoom-pct" aria-live="polite"></span>
+            <button type="button" class="btn btn-ghost btn-tight" id="stage-zoom-in" data-t-aria-label="Zoom in" data-t-title="Zoom in (plus)">+</button>
+            <button type="button" class="btn btn-ghost btn-tight" id="stage-fit" data-t-title="Fill the width of the box (0)" data-t>Fit width</button>
+          </div>
+          <div class="sh-stage-pic" id="stage-pic" tabindex="0" role="region" data-t-aria-label="The picture. Drag it to move around. Arrow keys scroll, plus and minus zoom, 0 fits the width."></div>
+        </div>
+        <div id="shots"></div>
+        <ul class="k-notes sh-hints"><li id="hint-preview"></li></ul>
+      </section>
+    </section>
+  </div>
+</main>
+
+<dialog class="k-dialog sh-big" id="big" data-t-aria-label="A picture, full size">
+  <div class="sh-big-bar">
+    <span id="big-name"></span>
+    <span class="sh-big-tools">
+      <button type="button" class="btn btn-ghost btn-tight" id="big-slider" hidden data-t>Slide between</button>
+      <button type="button" class="btn btn-ghost btn-tight" id="big-show" data-t>Show me the file</button>
+      <button type="button" class="btn btn-ghost btn-tight" id="big-close" data-t>Close</button>
+    </span>
+  </div>
+  <div class="sh-big-body" id="big-body"></div>
+</dialog>
+
+<!-- Filled by Kit.footer(): the licences, the family promise, the credit. -->
+<footer></footer>
+
+<!-- strings.js first: every language's words, which kit.js reads as it
+     starts (bin/strings writes it). -->
+<script src="strings.js"></script>
+<script src="kit/kit.js"></script>
+<script src="../plan.js"></script>
+<script src="../switches.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

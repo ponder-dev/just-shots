@@ -1,0 +1,217 @@
+'use strict';
+
+/* The engine with a stand-in shooter, and a few real shots in Electron.   node test/engine.test.cjs */
+
+const assert = require('node:assert/strict');
+const { test, after } = require('node:test');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const fx = require('./fixtures.cjs');
+const engine = require('../src/engine.cjs');
+const plan = require('../src/plan.js');
+const { findElectron } = require('../src/shooter-proc.cjs');
+
+const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'justshots-engine-')));
+after(() => fs.rmSync(dir, { recursive: true, force: true }));
+const w = (name, text) => { const f = path.join(dir, name); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); return f; };
+
+test('resolveInputs: files, addresses, lists, stdin', () => {
+  const a = w('a.html', fx.page());
+  w('sub/b.htm', fx.page());
+  const list = w('pages.txt', '# my pages\nhttps://example.com/x\nsub/b.htm\n\nmissing.html\nftp://x.test/\n');
+  const r = engine.resolveInputs([a, list, 'example.com/pricing'], { cwd: dir });
+  assert.deepEqual(r.targets.map((t) => [t.kind, t.name]), [['file', 'a'], ['url', 'example-com_x'], ['file', 'b'], ['url', 'example-com_pricing']]);
+  assert.deepEqual(r.errors.map((e) => e.code), ['missing', 'usage']);
+  const s = engine.resolveInputs(['-'], { cwd: dir, stdin: 'localhost:3000\na.html\n' });
+  assert.deepEqual(s.targets.map((t) => t.kind), ['url', 'file']);
+});
+
+test('resolveInputs: names are unique, a folder or a binary is refused, the count is capped', () => {
+  const r = engine.resolveInputs(['https://a.test/', 'https://a.test/#x'], { cwd: dir });
+  assert.deepEqual(r.targets.map((t) => t.name), ['a-test', 'a-test-2']);
+  assert.equal(engine.resolveInputs([dir], { cwd: dir }).errors[0].code, 'usage');
+  const bin = path.join(dir, 'bin.dat'); fs.writeFileSync(bin, Buffer.from([0, 1, 2, 0]));
+  assert.equal(engine.resolveInputs([bin], { cwd: dir }).errors[0].code, 'usage');
+  const many = engine.resolveInputs(['-'], { stdin: Array.from({ length: 600 }, (_, i) => `https://h${i}.test/`).join('\n') });
+  assert.equal(many.targets.length, engine.MAX_TARGETS);
+  assert.equal(many.errors[0].code, 'usage');
+});
+
+test('run writes one picture per size and scheme, reports them, and makes a contact sheet', async () => {
+  const out = path.join(dir, 'out1');
+  const shooter = fx.fakeShooter();
+  const { targets } = engine.resolveInputs([w('p1.html', fx.page()), w('p2.html', fx.page())]);
+  const events = [];
+  const r = await engine.run(targets, { sizes: ['phone', '1000x700@2'], schemes: 'both', folder: out, shooter, onProgress: (e) => events.push(e) });
+  assert.equal(r.shots.length, 8);
+  assert.deepEqual(r.failed, []);
+  assert.deepEqual(fs.readdirSync(out).sort(), [...r.shots.map((s) => s.file), 'contact-sheet.png'].sort());
+  const phone = r.shots.find((s) => s.size === 'phone' && s.scheme === 'dark');
+  assert.deepEqual([phone.pxWidth, phone.ratio, phone.scheme], [1170, 3, 'dark']);
+  assert.equal(fs.statSync(path.join(out, phone.file)).size, phone.bytes);
+  assert.equal(r.composites[0].kind, 'sheet');
+  assert.ok(events.length && events.every((e) => e.fraction >= 0 && e.fraction <= 1));
+  assert.ok(events.some((e) => e.stage === 'load') && events.some((e) => e.stage === 'write'));
+  assert.equal(shooter.calls[0].size.id, 'phone');
+  assert.equal(shooter.calls[1].scheme, 'dark');
+  assert.equal(shooter.drawn.length, 1);
+});
+
+test('a page that fails is reported and the rest carry on', async () => {
+  const out = path.join(dir, 'out2');
+  const { targets } = engine.resolveInputs(['https://down.test/', w('ok.html', fx.page())]);
+  const shooter = fx.fakeShooter({ fail: (j) => (j.target.url ? Object.assign(new Error('Nothing answered at that address.'), { code: 'load-failed' }) : null) });
+  const r = await engine.run(targets, { folder: out, shooter });
+  assert.equal(r.shots.length, 1);
+  assert.deepEqual(r.failed.map((f) => [f.input, f.code]), [['https://down.test/', 'load-failed']]);
+  assert.ok(!fs.existsSync(path.join(out, 'contact-sheet.png')), 'one picture, no sheet');
+});
+
+test('a shot that gave up waiting is written and says so', async () => {
+  const { targets } = engine.resolveInputs([w('slow.html', fx.page())]);
+  const r = await engine.run(targets, { folder: path.join(dir, 'out3'), shooter: fx.fakeShooter({ settled: { state: 'gave-up', reason: 'network', waitedMs: 15000 } }) });
+  assert.equal(r.shots[0].settled.state, 'gave-up');
+  assert.ok(r.warnings.some((x) => x.id === 'gave-up' && /stopped waiting/.test(x.message)));
+});
+
+test('blocked requests and redirects become warnings', async () => {
+  const { targets } = engine.resolveInputs(['https://a.test/']);
+  const shooter = fx.fakeShooter();
+  const base = shooter.shoot.bind(shooter);
+  shooter.shoot = async (j, o) => ({ ...(await base(j, o)), finalUrl: 'https://a.test/new', requests: { total: 3, hosts: ['a.test'], blocked: [{ url: 'http://127.0.0.1/x', reason: 'a public page may not reach a private or local address' }] } });
+  const r = await engine.run(targets, { folder: path.join(dir, 'out4'), shooter });
+  assert.deepEqual(r.warnings.map((x) => x.id).sort(), ['blocked-requests', 'redirected']);
+});
+
+test('compare: two shots, a side-by-side picture and a self-contained slider', async () => {
+  const out = path.join(dir, 'out5');
+  const a = engine.resolveInputs([w('v1.html', fx.page())]).targets;
+  const b = engine.resolveInputs([w('v2.html', fx.page())]).targets;
+  const shooter = fx.fakeShooter();
+  const r = await engine.run(a, { compare: b, slider: true, sizes: ['phone'], folder: out, shooter });
+  assert.deepEqual(r.shots.map((s) => s.pair), ['before', 'after']);
+  assert.deepEqual(r.composites.map((c) => c.kind), ['compare', 'slider', 'sheet']);
+  const html = fs.readFileSync(path.join(out, r.composites[1].file), 'utf8');
+  assert.ok(html.includes('data:image/png;base64,') && !/(src|href)="https?:/.test(html));
+});
+
+test('compare: if one half fails the pair is skipped, not half-made', async () => {
+  const a = engine.resolveInputs([w('c1.html', fx.page())]).targets;
+  const b = engine.resolveInputs(['https://down.test/']).targets;
+  const shooter = fx.fakeShooter({ fail: (j) => (j.target.url ? Object.assign(new Error('no'), { code: 'load-failed' }) : null) });
+  const r = await engine.run(a, { compare: b, folder: path.join(dir, 'out6'), shooter });
+  assert.equal(r.composites.length, 0);
+  assert.equal(r.skipped.length, 1);
+});
+
+test('composeCompare works on any two PNGs, so the window can compare shots from two times', async () => {
+  const shooter = fx.fakeShooter();
+  const r = await engine.composeCompare({ before: fx.png(100, 200), after: fx.png(120, 300) }, { shooter });
+  assert.ok(r.png.length);
+  assert.equal(shooter.drawn[0].width, 100 + 120 + 24);
+  await assert.rejects(engine.composeCompare({ before: Buffer.from('x'), after: fx.png(1, 1) }, { shooter }), (e) => e.code === 'usage');
+});
+
+test('a very wide compare is scaled to what can be drawn', async () => {
+  const shooter = fx.fakeShooter();
+  await engine.composeCompare({ before: fx.png(12000, 100), after: fx.png(12000, 100) }, { shooter });
+  assert.ok(shooter.drawn[0].width <= 16000);
+});
+
+test('a big batch makes a sheet per 24', async () => {
+  const shots = Array.from({ length: 30 }, (_, i) => ({ png: fx.png(40, 60), label: `s${i}` }));
+  const r = await engine.contactSheet(shots, { shooter: fx.fakeShooter() });
+  assert.deepEqual(r.sheets.map((s) => s.count), [24, 6]);
+});
+
+test('dry run plans and writes nothing', async () => {
+  const out = path.join(dir, 'out-dry');
+  const { targets } = engine.resolveInputs([w('d.html', fx.page())]);
+  const shooter = fx.fakeShooter();
+  const r = await engine.run(targets, { sizes: ['phone', 'tablet'], folder: out, shooter, dryRun: true });
+  assert.equal(r.plan.shots.length, 2);
+  assert.equal(shooter.calls.length, 0);
+  assert.ok(!fs.existsSync(out));
+});
+
+test('readPngSize reads the header and refuses the rest', () => {
+  assert.deepEqual(engine.readPngSize(fx.png(7, 9)), { width: 7, height: 9 });
+  assert.equal(engine.readPngSize(Buffer.from('hello world, this is not a png file')), null);
+  assert.equal(engine.readPngSize(Buffer.alloc(3)), null);
+});
+
+/* the real browser */
+
+const real = findElectron() ? test : test.skip;
+
+real('a real shot: dark mode, the pixel ratio and a full page are what was asked for', { timeout: 120000 }, async () => {
+  const out = path.join(dir, 'real1');
+  const { targets } = engine.resolveInputs([w('real.html', fx.page({ height: 3000 }))]);
+  const r = await engine.run(targets, { sizes: ['phone'], schemes: 'both', full: true, folder: out, waitMs: 8000 });
+  assert.deepEqual(r.failed, []);
+  const light = r.shots.find((s) => s.scheme === 'light'); const dark = r.shots.find((s) => s.scheme === 'dark');
+  assert.equal(light.pxWidth, 390 * 3);
+  assert.ok(light.pxHeight >= 3000 * 3 && light.pxHeight < 3200 * 3, `full page height ${light.pxHeight}`);
+  assert.equal(light.title, 'A test page');
+  assert.equal(light.settled.state, 'settled');
+  assert.notDeepEqual(fs.readFileSync(path.join(out, light.file)), fs.readFileSync(path.join(out, dark.file)), 'the dark picture differs');
+  assert.equal(r.composites.filter((c) => c.kind === 'sheet').length, 1);
+});
+
+real('a real first screen is the viewport, and a server page loads its own picture', { timeout: 120000 }, async () => {
+  const s = await fx.server({ '/': { body: fx.page({ body: '<img src="/pic.png" width="100" height="100">' }) }, '/pic.png': { type: 'image/png', body: fx.png(100, 100) } });
+  try {
+    const { targets } = engine.resolveInputs([`${s.origin}/`]);
+    const r = await engine.run(targets, { sizes: ['1000x500@2'], folder: path.join(dir, 'real2'), waitMs: 8000 });
+    assert.equal(r.shots[0].pxWidth, 2000);
+    assert.equal(r.shots[0].pxHeight, 1000);
+    assert.ok(s.hits.some((h) => h.url === '/pic.png'));
+    assert.deepEqual(r.shots[0].requests.hosts, [`127.0.0.1:${s.port}`]);
+    assert.equal(r.shots[0].status, 200);
+  } finally { await s.close(); }
+});
+
+real('a page that never settles is shot anyway and says it gave up', { timeout: 120000 }, async () => {
+  const s = await fx.server({ '/': { body: fx.page({ body: '<img src="/never.png">' }) }, '/never.png': (req, res) => { res.writeHead(200, { 'content-type': 'image/png' }); res.write(Buffer.alloc(10)); /* and never ends */ } });
+  try {
+    const { targets } = engine.resolveInputs([`${s.origin}/`]);
+    const t = Date.now();
+    const r = await engine.run(targets, { folder: path.join(dir, 'real3'), waitMs: 2500 });
+    assert.equal(r.shots.length, 1);
+    assert.equal(r.shots[0].settled.state, 'gave-up');
+    assert.ok(Date.now() - t < 30000);
+  } finally { await s.close(); }
+});
+
+real('a page that answers 404 or is not there is a failure with a plain reason', { timeout: 120000 }, async () => {
+  const s = await fx.server({});
+  try {
+    const gone = `${s.origin}/missing`;
+    const { targets } = engine.resolveInputs([gone]);
+    const r = await engine.run(targets, { folder: path.join(dir, 'real4'), waitMs: 4000 });
+    assert.equal(r.shots.length, 0);
+    assert.equal(r.failed[0].code, 'http-status');
+    assert.match(r.failed[0].message, /404/);
+    const port = s.port; await s.close();
+    const r2 = await engine.run(engine.resolveInputs([`http://127.0.0.1:${port}/`]).targets, { folder: path.join(dir, 'real5'), waitMs: 4000 });
+    assert.equal(r2.failed[0].code, 'load-failed');
+    assert.match(r2.failed[0].message, /Nothing answered/);
+  } finally { await s.close(); }
+});
+
+test('a file that is not a page or a list of addresses is said to be not a web page', () => {
+  for (const [name, data] of [['not-a-page.bin', 'x'], ['notes.txt', 'buy milk\nbook the dentist\n'], ['zero.dat', Buffer.from([0, 1, 2, 0])]]) {
+    const f = path.join(dir, name); fs.writeFileSync(f, data);
+    const r = engine.resolveInputs([f], { cwd: dir });
+    assert.equal(r.targets.length, 0);
+    assert.equal(r.errors.length, 1);
+    assert.equal(r.errors[0].message, `${name} is not a web page.`);
+  }
+  // A real list still reads, even when some of its lines are wrong.
+  const list = path.join(dir, 'mixed.txt'); fs.writeFileSync(list, 'https://a.test/\nnope.html\n');
+  const r = engine.resolveInputs([list], { cwd: dir });
+  assert.equal(r.targets.length, 1);
+  assert.equal(r.errors[0].code, 'missing');
+});
