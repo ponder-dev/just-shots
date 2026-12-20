@@ -29,10 +29,14 @@ Two ways to reach it, both through a **shooter** (section 3):
 
 ## 2. The network rule
 
-Everything that loads a page lives in `src/shoot-electron.cjs`. Nothing else in `src/` loads a page. The one other file that
+Everything that loads a page lives in `src/shoot-electron.cjs` (Chromium) and `src/shoot-playwright.cjs` (Firefox and
+WebKit, which asks the same `plan.requestVerdict` for every request; a local file is shown from a small server on
+127.0.0.1 that gives out only the page's folder, because those two browsers do not hand file: requests to the rule).
+Nothing else in `src/` loads a page. The one other file that
 reaches the network is `src/own-electron.cjs`, which fetches the browser itself, once, from Electron's release
-page, only when none is installed, and refuses any file that does not match the SHA-256 pinned in
-`src/electron-pins.json`. It never loads a page and sends nothing about the person. The
+page (or, for Firefox and WebKit through `src/playwright-browsers.cjs`, from the Playwright download servers),
+only when none is installed, and refuses any file that does not match the SHA-256 pinned in
+`src/electron-pins.json` (`src/browser-pins.json` for those two). It never loads a page and sends nothing about the person. The
 rule itself, `plan.requestVerdict(url, ctx)`, is pure and tested without a browser.
 
 It loads only the address the person gave, and what that page itself loads. No cookies kept (the ones a person's own `--session` file names are set for that one shot and dropped with it), no referrer of

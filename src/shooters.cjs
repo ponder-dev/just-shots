@@ -18,6 +18,11 @@ const BROWSERS = ['chromium', 'firefox', 'webkit'];
 
 // The Electron shooter, started at its first use, after the Electron it needs is there.
 function lazyChromium({ version, onFetch }) {
+  // A named Electron that is not there is told at once, before anything is made; only a missing one with no name is fetched, at the first shot.
+  const proc0 = require('./shooter-proc.cjs');
+  if (process.env.JUSTSHOTS_ELECTRON && !proc0.findElectron()) {
+    throw Object.assign(new Error(`There is no browser to take pictures with here: JUSTSHOTS_ELECTRON is set to ${process.env.JUSTSHOTS_ELECTRON}, and there is nothing there. Point it at an Electron program, or unset it.`), { code: 'no-electron' });
+  }
   let inner = null;
   let starting = null;
   let closed = false;
