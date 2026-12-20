@@ -269,11 +269,12 @@ async function run(targets, options = {}) {
   if (!planned.shots.length) throw fail('usage', say().t('There is nothing to shoot.'));
 
   // One shooter per browser, made when its first picture is due and all closed at the end. A shooter
-  // handed in whole (options.shooter) serves every browser and is not the engine's to close.
+  // handed in whole (options.shooter, the app's own) is Chromium's only, and is not the engine's to close:
+  // a Firefox or WebKit picture must come from that browser, never from Chromium under its name.
   const made = new Map(); // browser -> shooter, or the error that made it fail
   const version = options.version || require('../package.json').version;
   const getShooter = (browser) => {
-    if (options.shooter) return options.shooter;
+    if (options.shooter && browser === 'chromium') return options.shooter;
     if (!made.has(browser)) {
       try {
         made.set(browser, { shooter: shooterModule(options).create(browser, { version, say, onFetch: options.onFetch || null }) });
