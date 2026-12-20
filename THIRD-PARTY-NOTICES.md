@@ -11,7 +11,7 @@ Just Shots itself is GPL-3.0-or-later. See `LICENSE`.
 
 **There is one third party component: Electron.**
 
-Just Shots vendors no binaries and has no runtime dependencies. Nothing under
+Just Shots vendors no binaries and has no runtime dependencies. Installed from npm, the command line gets Electron once, from Electron's own release page, checked against a pinned SHA-256 (`src/electron-pins.json`), into the user's cache folder. Nothing under
 `node_modules` ships except what electron-builder packs to make the app. There
 is no image library, no separate browser, no font, no model and no wasm module.
 

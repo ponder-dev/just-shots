@@ -13,14 +13,30 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const readline = require('node:readline');
 
+// Where an Electron for the shooter comes from, in order: JUSTSHOTS_ELECTRON (a program, or the installed app,
+// which runs the shooter when asked, see main.cjs); the electron in this checkout's node_modules; the copy this
+// tool downloaded once into the user's cache folder (src/own-electron.cjs). An installed Chrome or Edge cannot
+// stand in: the shooter drives Electron's own window API.
+const TOOL = 'justshots';
+const pins = () => require('./electron-pins.json');
+
 function findElectron() {
   const named = process.env.JUSTSHOTS_ELECTRON;
   if (named) return fs.existsSync(named) ? named : null;
   try {
     const bin = require(path.join(__dirname, '..', 'node_modules', 'electron'));
     if (typeof bin === 'string' && fs.existsSync(bin)) return bin;
-  } catch (e) { /* not installed here */ }
-  return null;
+  } catch (e) { /* not installed here: an npm install leaves devDependencies out */ }
+  try { return require('./own-electron.cjs').findCached({ tool: TOOL, pins: pins() }); } catch (e) { return null; }
+}
+
+// Like findElectron, and gets the browser once when there is none. `onFetch({ browser, sizeMB, folder })` is called once before a download; the caller prints.
+async function obtainElectron({ onFetch = null } = {}) {
+  const found = findElectron();
+  if (found) return found;
+  const named = process.env.JUSTSHOTS_ELECTRON;
+  if (named) throw fail('no-electron', `JUSTSHOTS_ELECTRON is set to ${named}, and there is nothing there. Point it at an Electron program, or unset it.`);
+  return require('./own-electron.cjs').ensure({ tool: TOOL, product: 'Just Shots', pins: pins(), onFetch });
 }
 
 // How the command line and its browser talk. On the Mac and Linux, JSON lines over the browser's
@@ -38,7 +54,7 @@ function fail(code, message, extra = {}) {
 
 function create({ version = '0' } = {}) {
   const electron = findElectron();
-  if (!electron) throw fail('no-electron', 'There is no browser to take pictures with here. Install the Just Shots app, or set JUSTSHOTS_ELECTRON to an Electron program.');
+  if (!electron) throw fail('no-electron', 'There is no browser to take pictures with here. Run it again with a connection to get one, or set JUSTSHOTS_ELECTRON to an Electron program.');
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'justshots-run-'));
   const transport = transportFor();
   const env = { ...process.env, JUSTSHOTS_VERSION: version, JUSTSHOTS_TRANSPORT: transport };
@@ -137,4 +153,4 @@ function create({ version = '0' } = {}) {
   };
 }
 
-module.exports = { create, findElectron, transportFor };
+module.exports = { create, findElectron, obtainElectron, transportFor };

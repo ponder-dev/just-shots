@@ -1,0 +1,12 @@
+{
+  "version": "43.8.13",
+  "source": "https://github.com/electron/electron/releases/download/v43.8.13/SHASUMS256.txt",
+  "sha256": {
+    "darwin-arm64": "82ed76b2e3e1c8c670e135e081aa6e3b72015e72b3829cc88427c272e5489d5e",
+    "darwin-x64": "6a10b200799c43ef0b608e527ff42132c58c863889ff5946d735c2ba31a18904",
+    "linux-arm64": "06480a3348efe145c02069b3469ff93f295802bd0a714a341ee67039091bf810",
+    "linux-x64": "eeffe4c07910744a3548adf718e54a8275c067c66d734901788967466830ad11",
+    "win32-arm64": "03335f9acf9f1b3d534a1f8dd4618bcf713a33b91ef21a60ca6184508612cbd8",
+    "win32-x64": "305bc5a79c5f0c67918a6a368a71755c780f6160a679a9dfc815c8aa79c00e52"
+  }
+}

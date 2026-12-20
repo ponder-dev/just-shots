@@ -29,7 +29,10 @@ Two ways to reach it, both through a **shooter** (section 3):
 
 ## 2. The network rule
 
-Everything that loads a page lives in `src/shoot-electron.cjs`. Nothing else in `src/` makes a request. The
+Everything that loads a page lives in `src/shoot-electron.cjs`. Nothing else in `src/` loads a page. The one other file that
+reaches the network is `src/own-electron.cjs`, which fetches the browser itself, once, from Electron's release
+page, only when none is installed, and refuses any file that does not match the SHA-256 pinned in
+`src/electron-pins.json`. It never loads a page and sends nothing about the person. The
 rule itself, `plan.requestVerdict(url, ctx)`, is pure and tested without a browser.
 
 It loads only the address the person gave, and what that page itself loads. No cookies kept (the ones a person's own `--session` file names are set for that one shot and dropped with it), no referrer of
