@@ -204,6 +204,12 @@ async function contactSheet(shots, { shooter, columns = 4, title = '', scheme = 
 
 /* --- the run ----------------------------------------------------------- */
 
+// Where the shooters come from: a module with create(browser, opts). The command line may name another
+// through options.shooters (a stand-in for tests); the real one is shooters.cjs.
+function shooterModule(options) {
+  return options.shooters || require('./shooters.cjs');
+}
+
 function findShooter() {
   const proc = require('./shooter-proc.cjs');
   return proc.findElectron() ? { create: (opts) => proc.create(opts) } : null;
@@ -262,15 +268,35 @@ async function run(targets, options = {}) {
   if (ctl && ctl.cancelled) throw stopped();
   if (!planned.shots.length) throw fail('usage', say().t('There is nothing to shoot.'));
 
-  let shooter = options.shooter || null;
-  let ownShooter = false;
-  if (!shooter) {
-    const found = findShooter();
-    if (!found) throw fail('no-electron', say().t('There is no browser to take pictures with here. Install the Just Shots app, or set JUSTSHOTS_ELECTRON to an Electron program.'));
-    shooter = found.create({ version: options.version || require('../package.json').version });
-    ownShooter = true;
+  // One shooter per browser, made when its first picture is due and all closed at the end. A shooter
+  // handed in whole (options.shooter) serves every browser and is not the engine's to close.
+  const made = new Map(); // browser -> shooter, or the error that made it fail
+  const version = options.version || require('../package.json').version;
+  const getShooter = (browser) => {
+    if (options.shooter) return options.shooter;
+    if (!made.has(browser)) {
+      try {
+        made.set(browser, { shooter: shooterModule(options).create(browser, { version, say, onFetch: options.onFetch || null }) });
+      } catch (err) { made.set(browser, { err }); }
+    }
+    const got = made.get(browser);
+    if (got.err) throw got.err;
+    return got.shooter;
+  };
+  const closeAll = async () => {
+    for (const got of made.values()) {
+      try { if (got.shooter) await got.shooter.close(); } catch (e) { /* closing is the last thing; nothing more to say */ }
+    }
+  };
+  try {
+    // The first browser is needed before anything is made: no browser at all makes no folder.
+    getShooter(planned.shots[0].browser);
+  } catch (err) {
+    await closeAll();
+    throw err;
   }
-  const abs = ensureFolder(folder);
+  let abs;
+  try { abs = ensureFolder(folder); } catch (err) { await closeAll(); throw err; }
   result.folder = abs;
 
   const total = planned.shots.length + planned.compares.length * (options.slider ? 2 : 1) + (planned.sheet ? Math.ceil(planned.shots.length / SHEET_SIZE) : 0);
@@ -296,14 +322,14 @@ async function run(targets, options = {}) {
       const job = {
         id: `${index}`, target: { kind: p.target.kind, url: p.target.url, file: p.target.file }, size: p.size, scheme: p.scheme, full: p.full,
         waitMs: Math.round((options.waitMs || 15000)), delayMs: options.delayMs || 0, offline: !!options.offline, allowLocal: !!options.allowLocal, allow: options.allow || [], root: options.root || null,
-        selector: options.selector || null, scroll: scroll || 0, waitFor: options.waitFor || null, storage: stateHere ? storageFor(options, p.scheme) : null, session: p.pair === 'after' ? null : (options.session || null), stateOrigin, mark: options.mark || null,
+        browser: p.browser, selector: options.selector || null, scroll: scroll || 0, waitFor: options.waitFor || null, storage: stateHere ? storageFor(options, p.scheme) : null, session: p.pair === 'after' ? null : (options.session || null), stateOrigin, mark: options.mark || null,
       };
       let shot;
       try {
-        shot = await shooter.shoot(job, { ctl });
+        shot = await getShooter(p.browser).shoot(job, { ctl });
       } catch (err) {
         if (err.cancelled || (ctl && ctl.cancelled)) throw stopped();
-        result.failed.push({ input: p.input, size: p.size.id, scheme: p.scheme, code: err.code || 'capture-failed', message: plan.shownText(String(err.message).split('\n')[0]), ...(err.status ? { status: err.status } : {}) });
+        result.failed.push({ input: p.input, size: p.size.id, scheme: p.scheme, browser: p.browser, code: err.code || 'capture-failed', message: plan.shownText(String(err.message).split('\n')[0]), ...(err.status ? { status: err.status } : {}) });
         done++;
         progress('capture', p.file, index);
         continue;
@@ -312,12 +338,12 @@ async function run(targets, options = {}) {
       // A page that keeps its theme in storage may show another one than was asked for: the file is
       // named by what the page showed.
       const shownScheme = canSetOwnTheme(options) && shot.shown ? shot.shown : p.scheme;
-      const fileName = shownScheme === p.scheme ? p.file : plan.shotName({ name: p.nameBase, size: p.size, scheme: shownScheme, full: p.full });
+      const fileName = shownScheme === p.scheme ? p.file : plan.shotName({ name: p.nameBase, size: p.size, scheme: shownScheme, full: p.full, browser: planned.browsers.length > 1 ? p.browser : undefined });
       progress('write', fileName, index);
       const written = writeNew(abs, fileName, shot.png);
       const entry = {
         file: written, name: p.target.name, input: p.input, finalUrl: shot.finalUrl, title: shot.title, status: shot.status,
-        size: p.size.id, width: p.size.width, height: p.size.height, ratio: p.size.ratio, scheme: shownScheme, asked: p.scheme, full: p.full,
+        size: p.size.id, width: p.size.width, height: p.size.height, ratio: p.size.ratio, scheme: shownScheme, asked: p.scheme, full: p.full, browser: p.browser,
         pxWidth: shot.pxWidth, pxHeight: shot.pxHeight, bytes: shot.png.length,
         settled: shot.settled, truncated: !!shot.truncated, requests: { ...shot.requests, failed: (shot.requests && shot.requests.failed) || [] },
         pageErrors: shot.pageErrors || [], crop: shot.crop || null, scroll: scroll === null ? null : scroll, pair: p.pair,
@@ -346,7 +372,7 @@ async function run(targets, options = {}) {
       check();
       const b = taken.get(pair.before.file); const a = taken.get(pair.after.file);
       if (!b || !a) {
-        result.skipped.push({ input: pair.before.input, size: pair.before.size.id, scheme: pair.before.scheme, reason: say().t('The other half of the pair could not be shot.') });
+        result.skipped.push({ input: pair.before.input, size: pair.before.size.id, scheme: pair.before.scheme, browser: pair.before.browser, reason: say().t('The other half of the pair could not be shot.') });
         done += options.slider ? 2 : 1;
         continue;
       }
@@ -357,7 +383,7 @@ async function run(targets, options = {}) {
       const labels = custom.custom ? custom.labels : [say().t('Before'), say().t('After')];
       const notes = [pageNote(pair.before.target), pageNote(pair.after.target)];
       const scheme = plan.setScheme([b.entry.scheme, a.entry.scheme]);
-      const side = await composeCompare({ before: b.png, after: a.png, labels, notes, scheme }, { shooter });
+      const side = await composeCompare({ before: b.png, after: a.png, labels, notes, scheme }, { shooter: getShooter('chromium') });
       check();
       const file = writeNew(abs, pair.compare, side.png);
       result.composites.push({ kind: 'compare', file, bytes: side.png.length, of: [b.entry.file, a.entry.file] });
@@ -373,8 +399,8 @@ async function run(targets, options = {}) {
     if (planned.sheet && result.shots.length > 1) {
       check();
       progress('compose', 'contact-sheet', done);
-      const cells = result.shots.map((s) => ({ file: path.join(abs, s.file), label: `${s.name} ${s.size} ${s.scheme}${s.full ? ' full' : ''}` }));
-      const { sheets } = await contactSheet(cells, { shooter, columns: options.columns || 4, title: 'Just Shots', scheme: plan.setScheme(result.shots.map((s) => s.scheme)) });
+      const cells = result.shots.map((s) => ({ file: path.join(abs, s.file), label: `${s.name} ${s.size} ${s.scheme}${s.full ? ' full' : ''}${planned.browsers.length > 1 ? ` ${(plan.BROWSERS.find((b) => b.id === s.browser) || { label: s.browser }).label}` : ''}` }));
+      const { sheets } = await contactSheet(cells, { shooter: getShooter('chromium'), columns: options.columns || 4, title: 'Just Shots', scheme: plan.setScheme(result.shots.map((s) => s.scheme)) });
       for (let i = 0; i < sheets.length; i++) {
         check();
         const want = sheets.length === 1 ? 'contact-sheet.png' : `contact-sheet-${i + 1}.png`;
@@ -384,7 +410,7 @@ async function run(targets, options = {}) {
       }
     }
   } finally {
-    if (ownShooter) await shooter.close();
+    await closeAll();
   }
   progress('write', '', planned.shots.length);
   result.tookMs = Date.now() - t0;

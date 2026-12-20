@@ -235,3 +235,51 @@ real('a server that never answers is given up on at the wait, not at 45 seconds'
     assert.match(err.message, /Nothing came back from that address in 3 seconds/);
   } finally { await s.close(); }
 });
+
+/* --- browsers --- */
+
+test('--browser and --browsers: names in the dry run, a plain refusal for a bad name', () => {
+  page('br.html');
+  const r = run(['br.html', '--browser', 'firefox,chromium', '--dry-run', '--json']);
+  assert.equal(r.status, 0, r.stderr);
+  const plans = r.lines.filter((l) => l.action === 'plan' && l.file.endsWith('.png') && l.file !== 'contact-sheet.png');
+  assert.deepEqual(plans.map((l) => [l.file, l.browser]), [['br_desktop_light_chromium.png', 'chromium'], ['br_desktop_light_firefox.png', 'firefox']]);
+  const alias = run(['br.html', '--browsers=webkit', '--dry-run']);
+  assert.match(alias.stdout, /br_desktop_light\.png/);
+  const bad = run(['br.html', '--browser', 'chrome', '--json']);
+  assert.equal(bad.status, 2);
+  assert.match(bad.lines[0].message, /"chrome" is not a browser/);
+  assert.equal(run(['br.html', '--browser']).status, 2);
+  const plain = run(['br.html', '--dry-run']);
+  assert.match(plain.stdout, /br_desktop_light\.png/);
+});
+
+test('--describe and --help list the browsers', () => {
+  const d = JSON.parse(run(['--describe']).stdout);
+  assert.deepEqual(d.browsers.map((b) => b.id), ['chromium', 'firefox', 'webkit']);
+  assert.equal(d.browsers.find((b) => b.default).id, 'chromium');
+  assert.ok(d.options.some((o) => o.flags.includes('--browser')));
+  assert.ok(d.options.some((o) => o.flags.includes('--browsers')));
+  assert.match(run(['--help']).stdout, /--browser, --browsers <chromium,firefox,webkit>/);
+});
+
+test('a run with a stand-in shooters module: the fetch line is one stderr line, never stdout, never under --quiet', () => {
+  page('fe.html');
+  const stub = path.join(dir, 'stub-shooters.cjs');
+  fs.writeFileSync(stub, `const fx = require(${JSON.stringify(path.join(__dirname, 'fixtures.cjs'))});
+exports.create = (browser, opts) => { if (browser !== 'chromium' && opts.onFetch) opts.onFetch({ browser, sizeMB: 80, folder: '/cache/justshots' }); return fx.fakeShooter(); };`);
+  const env = { ...process.env, JUSTSHOTS_SHOOTERS: stub };
+  const loud = run(['fe.html', '--browser', 'chromium,firefox', '-o', 'fe1'], { env });
+  assert.equal(loud.status, 0, loud.stderr);
+  assert.match(loud.stderr, /^Just Shots needs Firefox to take these pictures\. Getting it once \(about 80 MB\) into \/cache\/justshots\.$/m);
+  assert.ok(!/needs Firefox/.test(loud.stdout));
+  const quiet = run(['fe.html', '--browser', 'chromium,firefox', '--quiet', '-o', 'fe2'], { env });
+  assert.ok(!/needs Firefox/.test(quiet.stderr + quiet.stdout));
+  const js = run(['fe.html', '--browser', 'chromium,firefox', '--json', '-o', 'fe3'], { env });
+  assert.equal(js.status, 0, js.stderr);
+  assert.ok(!/needs Firefox/.test(js.stdout));
+  assert.match(js.stderr, /needs Firefox/);
+  const shots = js.lines.filter((l) => l.action === 'shot');
+  assert.deepEqual(shots.map((l) => l.browser), ['chromium', 'firefox']);
+  assert.deepEqual(js.lines.at(-1).outputs.filter((o) => o.kind === 'shot').map((o) => o.browser), ['chromium', 'firefox']);
+});

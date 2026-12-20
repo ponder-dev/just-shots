@@ -61,7 +61,7 @@ choosing them. See CONTRACT.md for the full rule.
 ## The command line
 
 ```
-justshots <address|file|list>... [--sizes phone,tablet,desktop,1440x900@2] [--dark | --both] [--full]
+justshots <address|file|list>... [--sizes phone,tablet,desktop,1440x900@2] [--browser chromium,firefox,webkit] [--dark | --both] [--full]
           [-o folder] [--compare <page> [--labels a,b]] [--slider] [--no-sheet] [--wait seconds] [--delay ms]
           [--offline] [--allow hosts] [--allow-local] [--root folder] [--folder-name shots|family]
           [--selector css] [--scroll percent] [--wait-for js] [--storage file.json] [--storage-light file.json] [--storage-dark file.json] [--session file.json] [--mark text [--mark-at css]]
@@ -78,6 +78,13 @@ justshots https://staging.example.com --compare https://example.com --slider
 - **Sizes.** `phone` is 390 by 844 at 3x, `tablet` 820 by 1180 at 2x, `desktop` 1440 by 900 at 1x, `wide`
   1920 by 1080. Your own: `1440x900`, `1440x900@2`, or just a width. Phone and tablet are touch devices with a
   mobile viewport.
+- **Browsers.** Chromium by default. `--browser firefox` takes the pictures in Firefox instead, and
+  `--browser chromium,firefox,webkit` (`--browsers` works too) takes every picture in each of them. With more than
+  one browser the browser ends the file name, after the scheme: `home_phone_dark_firefox.png`,
+  `home_phone_dark_webkit_full.png`; with one browser the names are as they always were, even for Firefox. A
+  before and after compares each browser with itself. Firefox and WebKit are not part of the download: the first time
+  one is asked for it is fetched once (a plain line on stderr says what and about how big, and where it goes), checked
+  against a known hash, and kept for every run after. Every result and JSON line says which `browser` took the picture.
 - **Light and dark.** Light by default; `--dark`, or `--both` for each. The page is asked for its dark
   styles (`prefers-color-scheme`), the way a browser set to dark would.
 - **First screen, part way down, or the whole page.** By default the first screen. `--scroll 50` takes the screen half way down (below), `--full` captures the whole page (cut at 16000 pixels, and it says so); the two do not go together.

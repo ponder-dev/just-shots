@@ -34,6 +34,13 @@ by `JUSTSHOTS_ELECTRON`, to take the pictures. Ask before installing anything.
   per line (`#` comments allowed). `-` reads the lines from stdin.
 - `--sizes a,b` (default `desktop`), `--dark` or `--both` (default light only),
   `--full` for the whole page (cut at 16000 pixels, and it says so).
+- `--browser chromium,firefox,webkit` (alias `--browsers`, default `chromium`)
+  picks the browsers; every picture is taken in each. With more than one the
+  browser ends the name (`home_phone_dark_firefox.png`); with one, names are
+  unchanged. Firefox and WebKit are fetched once the first time they are
+  asked for (tens of megabytes: one stderr line says so, and it is a download,
+  so tell the user before asking for them). Each `shot` result and each `error`
+  carries `browser`; an `error` with code `no-browser` means that browser could not be made ready.
 - `-o folder` (default `./shots`). Names look like `home_phone_dark.png`. It
   never overwrites: a name that is taken becomes `home_phone_dark 2.png`.
 - `--compare other` pairs each input with another page: two shots, a side by

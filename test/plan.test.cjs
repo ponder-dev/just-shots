@@ -315,3 +315,51 @@ test('waiting for something to appear is the same --wait-for, with the CSS only 
   assert.equal(calls, 1);
   assert.doesNotThrow(() => new Function(`return !!(${expr});`));
 });
+
+/* --- browsers --- */
+
+test('parseBrowsers: a list or a comma string, in the fixed order, no repeats, plain refusals', () => {
+  assert.deepEqual(plan.parseBrowsers('webkit, chromium'), ['chromium', 'webkit']);
+  assert.deepEqual(plan.parseBrowsers(['firefox', 'Firefox', 'chromium']), ['chromium', 'firefox']);
+  assert.deepEqual(plan.parseBrowsers('chromium,firefox,webkit'), ['chromium', 'firefox', 'webkit']);
+  assert.deepEqual(plan.parseBrowsers(' firefox ,'), ['firefox']);
+  assert.throws(() => plan.parseBrowsers('chrome'), (e) => e.code === 'usage' && /"chrome" is not a browser/.test(e.message) && /chromium, firefox, webkit/.test(e.message));
+  assert.throws(() => plan.parseBrowsers(''), (e) => e.code === 'usage' && /at least one browser/.test(e.message));
+  assert.throws(() => plan.parseBrowsers([]), /at least one browser/);
+  assert.deepEqual(plan.BROWSERS.map((b) => b.id), ['chromium', 'firefox', 'webkit']);
+});
+
+const tgt = (name) => ({ input: `${name}.html`, kind: 'file', file: `/x/${name}.html`, name });
+
+test('no browser named: every name and field is as before, plus browser chromium', () => {
+  const p = plan.planShots([tgt('a')], { sizes: ['phone'], schemes: 'both', full: true });
+  assert.deepEqual(p.shots.map((s) => s.file), ['a_phone_light_full.png', 'a_phone_dark_full.png']);
+  assert.ok(p.shots.every((s) => s.browser === 'chromium'));
+  assert.deepEqual(p.browsers, ['chromium']);
+  const one = plan.planShots([tgt('a')], { sizes: ['phone'], browsers: ['firefox'] });
+  assert.deepEqual(one.shots.map((s) => [s.file, s.browser]), [['a_phone_light.png', 'firefox']]);
+});
+
+test('several browsers: loop is page, size, scheme, browser, and the browser joins the name after the scheme', () => {
+  const p = plan.planShots([tgt('a'), tgt('b')], { sizes: ['phone', 'desktop'], schemes: 'both', browsers: 'webkit,chromium,firefox' });
+  assert.equal(p.shots.length, 2 * 2 * 2 * 3);
+  assert.deepEqual(p.shots.slice(0, 4).map((s) => s.file), ['a_phone_light_chromium.png', 'a_phone_light_firefox.png', 'a_phone_light_webkit.png', 'a_phone_dark_chromium.png']);
+  assert.equal(p.shots[12].file, 'b_phone_light_chromium.png');
+  assert.equal(plan.planShots([tgt('a')], { sizes: ['phone'], full: true, browsers: ['chromium', 'firefox'] }).shots[1].file, 'a_phone_light_firefox_full.png');
+  assert.equal(plan.shotName({ name: 'a', size: 'phone', scheme: 'dark', full: false, browser: 'firefox' }), 'a_phone_dark_firefox.png');
+  assert.equal(plan.shotName({ name: 'a', size: 'phone', scheme: 'dark', full: false }), 'a_phone_dark.png');
+});
+
+test('a compare pairs within one browser, and the browser is in every file name', () => {
+  const p = plan.planShots([tgt('a')], { sizes: ['phone'], browsers: ['chromium', 'firefox'], compare: [tgt('b')], slider: true });
+  assert.equal(p.compares.length, 2);
+  for (const c of p.compares) {
+    assert.equal(c.before.browser, c.after.browser);
+    assert.equal(c.before.pair, 'before');
+  }
+  assert.deepEqual(p.compares.map((c) => c.compare), ['a_phone_light_chromium_compare.png', 'a_phone_light_firefox_compare.png']);
+  assert.deepEqual(p.compares.map((c) => c.slider), ['a_phone_light_chromium_slider.html', 'a_phone_light_firefox_slider.html']);
+  assert.deepEqual(p.shots.map((s) => s.file), ['a_before_phone_light_chromium.png', 'b_after_phone_light_chromium.png', 'a_before_phone_light_firefox.png', 'b_after_phone_light_firefox.png']);
+  const single = plan.planShots([tgt('a')], { sizes: ['phone'], compare: [tgt('b')] });
+  assert.equal(single.compares[0].compare, 'a_phone_light_compare.png');
+});

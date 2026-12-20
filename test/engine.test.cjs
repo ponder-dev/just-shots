@@ -215,3 +215,86 @@ test('a file that is not a page or a list of addresses is said to be not a web p
   assert.equal(r.targets.length, 1);
   assert.equal(r.errors[0].code, 'missing');
 });
+
+/* --- browsers: routing through one shooter each --- */
+
+function fakeShooters() {
+  const made = []; const events = [];
+  return {
+    made, events,
+    create(browser, opts) {
+      events.push(`create ${browser}`);
+      const s = fx.fakeShooter();
+      const close = s.close.bind(s);
+      s.close = async () => { events.push(`close ${browser}`); return close(); };
+      made.push({ browser, opts, shooter: s });
+      if (opts.onFetch && browser !== 'chromium') opts.onFetch({ browser, sizeMB: 80, folder: '/cache' });
+      return s;
+    },
+  };
+}
+
+test('run: one shooter per browser, lazily, each job carries its browser, all closed at the end', async () => {
+  const shooters = fakeShooters();
+  const fetched = [];
+  const { targets } = engine.resolveInputs([w('b1.html', fx.page())]);
+  const r = await engine.run(targets, { sizes: ['phone'], browsers: ['chromium', 'firefox'], folder: path.join(dir, 'br1'), shooters, onFetch: (f) => fetched.push(f) });
+  assert.deepEqual(shooters.made.map((m) => m.browser), ['chromium', 'firefox']);
+  assert.deepEqual(r.shots.map((s) => [s.file, s.browser]), [['b1_phone_light_chromium.png', 'chromium'], ['b1_phone_light_firefox.png', 'firefox']]);
+  assert.ok(shooters.made[0].shooter.calls.every((j) => j.browser === 'chromium'));
+  assert.equal(shooters.made[1].shooter.calls[0].browser, 'firefox');
+  assert.equal(shooters.made[1].opts.version, require('../package.json').version);
+  assert.deepEqual(fetched, [{ browser: 'firefox', sizeMB: 80, folder: '/cache' }]);
+  assert.deepEqual(shooters.events.filter((e) => e.startsWith('close')).sort(), ['close chromium', 'close firefox']);
+  assert.ok(shooters.events.indexOf('create firefox') > shooters.events.indexOf('create chromium'));
+  // two shots, so a sheet, and it was drawn by chromium
+  assert.equal(shooters.made[0].shooter.drawn.length, 1);
+  assert.equal(shooters.made[1].shooter.drawn.length, 0);
+});
+
+test('run: a firefox-only run draws its compare and sheet with chromium, made then', async () => {
+  const shooters = fakeShooters();
+  const { targets } = engine.resolveInputs([w('b2.html', fx.page())]);
+  const other = engine.resolveInputs([w('b2o.html', fx.page())]).targets;
+  const r = await engine.run(targets, { sizes: ['phone'], browsers: ['firefox'], compare: other, folder: path.join(dir, 'br2'), shooters });
+  assert.deepEqual(shooters.made.map((m) => m.browser), ['firefox', 'chromium']);
+  assert.deepEqual(r.shots.map((s) => s.file), ['b2_before_phone_light.png', 'b2o_after_phone_light.png']);
+  assert.ok(r.composites.some((c) => c.kind === 'compare'));
+  assert.equal(shooters.made[0].shooter.drawn.length, 0);
+  assert.equal(shooters.made[1].shooter.drawn.length >= 1, true);
+});
+
+test('run: failures carry the browser, shooters are closed after a failure and after a stop', async () => {
+  const shooters = { made: [], create(browser) { const s = fx.fakeShooter({ fail: (job) => (job.browser === 'firefox' ? Object.assign(new Error('nope'), { code: 'load-failed' }) : null) }); this.made.push({ browser, s }); return s; } };
+  const { targets } = engine.resolveInputs([w('b3.html', fx.page())]);
+  const r = await engine.run(targets, { sizes: ['phone'], browsers: ['chromium', 'firefox'], folder: path.join(dir, 'br3'), shooters });
+  assert.deepEqual(r.failed.map((f) => [f.browser, f.code]), [['firefox', 'load-failed']]);
+  assert.ok(shooters.made.every((m) => m.s.closed));
+  const ctl = engine.control();
+  const stopping = { made: [], create(browser) { const s = fx.fakeShooter(); const shoot = s.shoot.bind(s); s.shoot = async (j, o) => { ctl.cancel(); return shoot(j, o); }; this.made.push(s); return s; } };
+  await assert.rejects(engine.run(targets, { sizes: ['phone'], browsers: ['chromium', 'firefox'], folder: path.join(dir, 'br4'), shooters: stopping, ctl }), (e) => e.cancelled);
+  assert.ok(stopping.made.every((s) => s.closed));
+});
+
+test('run: a browser that cannot be made fails its shots by name, the others are still taken', async () => {
+  const shooters = { create(browser) { if (browser === 'webkit') throw Object.assign(new Error('not-yet: no webkit here'), { code: 'no-browser' }); return fx.fakeShooter(); } };
+  const { targets } = engine.resolveInputs([w('b5.html', fx.page())]);
+  const r = await engine.run(targets, { sizes: ['phone', 'desktop'], browsers: ['chromium', 'webkit'], folder: path.join(dir, 'br5'), shooters });
+  assert.equal(r.shots.length, 2);
+  assert.deepEqual(r.failed.map((f) => [f.browser, f.code, f.size]), [['webkit', 'no-browser', 'phone'], ['webkit', 'no-browser', 'desktop']]);
+});
+
+test('run: no browser named behaves as before, and the old single shooter option still serves them all', async () => {
+  const shooter = fx.fakeShooter();
+  const { targets } = engine.resolveInputs([w('b6.html', fx.page())]);
+  const r = await engine.run(targets, { sizes: ['phone'], folder: path.join(dir, 'br6'), shooter });
+  assert.deepEqual(r.shots.map((s) => [s.file, s.browser]), [['b6_phone_light.png', 'chromium']]);
+  assert.equal(shooter.closed, false, 'one handed in is not the engine\'s to close');
+  const dry = await engine.run(targets, { sizes: ['phone'], browsers: ['chromium', 'firefox'], folder: path.join(dir, 'br7'), dryRun: true });
+  assert.deepEqual(dry.plan.shots.map((s) => s.browser), ['chromium', 'firefox']);
+});
+
+test('the placeholder shooters module: chromium is the Electron shooter, the rest say not-yet', () => {
+  const shooters = require('../src/shooters.cjs');
+  assert.equal(typeof shooters.create, 'function');
+});

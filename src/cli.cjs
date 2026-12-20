@@ -19,6 +19,8 @@ const VERSION = require('../package.json').version;
 const OPTIONS = [
   { flags: ['--sizes'], name: 'sizes', metavar: 'a,b', type: 'string', default: 'desktop',
     help: 'comma separated: phone (390x844 at 3x), tablet (820x1180 at 2x), desktop (1440x900 at 1x), wide (1920x1080), or your own like 1440x900 or 1440x900@2. Default desktop.' },
+  { flags: ['--browser', '--browsers'], name: 'browser', metavar: 'chromium,firefox,webkit', type: 'string', default: 'chromium',
+    help: 'which browsers take the pictures, comma separated: chromium, firefox, webkit. Default chromium. With more than one, every picture is taken in each and its file name ends with the browser, like home_phone_dark_firefox.png. Firefox and WebKit are fetched once, the first time they are asked for.' },
   { flags: ['--dark'], name: 'dark', type: 'boolean', help: 'dark mode only (prefers-color-scheme: dark).' },
   { flags: ['--both'], name: 'both', type: 'boolean', help: 'light and dark. Neither flag: light only.' },
   { flags: ['--full'], name: 'full', type: 'boolean', help: 'the whole page, not just the first screen (cut at 16000 pixels).' },
@@ -74,7 +76,7 @@ class UsageError extends Error {
 }
 
 function parseArgs(argv) {
-  const p = { inputs: [], sizes: 'desktop', dark: false, both: false, full: false, out: './shots', compare: null, slider: false, noSheet: false, wait: 15, delay: 0, offline: switches.OFFLINE, allowLocal: false, allow: [], folderName: switches.FOLDER_NAMING, selector: null, scroll: null, waitFor: null, storageFile: null, storageLightFile: null, storageDarkFile: null, labelsText: null, sessionFile: null, mark: null, markAt: null, strict: false, outGiven: false, root: null, dryRun: false, json: false, progress: false, quiet: false };
+  const p = { inputs: [], sizes: 'desktop', dark: false, both: false, full: false, out: './shots', compare: null, slider: false, noSheet: false, browsersText: null, wait: 15, delay: 0, offline: switches.OFFLINE, allowLocal: false, allow: [], folderName: switches.FOLDER_NAMING, selector: null, scroll: null, waitFor: null, storageFile: null, storageLightFile: null, storageDarkFile: null, labelsText: null, sessionFile: null, mark: null, markAt: null, strict: false, outGiven: false, root: null, dryRun: false, json: false, progress: false, quiet: false };
   let optionsDone = false;
   for (let i = 0; i < argv.length; i++) {
     let flag = argv[i];
@@ -98,6 +100,7 @@ function parseArgs(argv) {
     };
     switch (flag) {
       case '--sizes': p.sizes = value(); break;
+      case '--browser': case '--browsers': p.browsersText = value(); break;
       case '--dark': p.dark = true; break;
       case '--both': p.both = true; break;
       case '--full': p.full = true; break;
@@ -154,6 +157,7 @@ function parseArgs(argv) {
     try { new Function(`return !!(${p.waitFor});`); } catch (e) { throw new UsageError('--wait-for needs one JavaScript expression, and that one does not parse.'); }
   }
   p.sizeList = plan.parseSizes(p.sizes);
+  try { p.browsers = p.browsersText === null ? ['chromium'] : plan.parseBrowsers(p.browsersText); } catch (e) { throw new UsageError(e.message); }
   p.allow = plan.parseAllow(p.allow);
   if (!switches.FOLDER_NAMINGS.includes(p.folderName)) throw new UsageError('--folder-name is shots or family.');
   if (p.allow.length && p.offline) throw new UsageError('--allow and --offline do not go together: offline loads no public host at all.');
@@ -297,7 +301,7 @@ async function main_(p) {
     sizes: p.sizeList, schemes: p.both ? 'both' : p.dark ? 'dark' : 'light', full: p.full, folder: path.resolve(p.out),
     compare: cmp ? cmp.targets : null, slider: p.slider, sheet: p.noSheet ? false : undefined,
     waitMs: p.wait * 1000, delayMs: p.delay, offline: p.offline, allowLocal: p.allowLocal, allow: p.allow, root: p.root ? path.resolve(p.root) : null,
-    dryRun: p.dryRun, version: VERSION,
+    browsers: p.browsers, dryRun: p.dryRun, version: VERSION,
     selector: p.selector, scroll: p.scroll, waitFor: p.waitFor, mark: p.mark ? { text: p.mark, at: p.markAt } : null, labels: p.labels,
   };
   // Read here, handed to the browser in memory, and never printed, logged or written into a result.
@@ -312,8 +316,8 @@ async function main_(p) {
   if (p.dryRun) {
     const { shots, compares, sheet } = engine.planShots(first.targets, options);
     const into = path.resolve(p.out);
-    for (const s of shots) { report.result({ action: 'plan', file: s.file, input: s.input, size: s.size.id, scheme: s.scheme, full: s.full }); report.summary.outputs.push({ path: path.join(into, s.file), kind: 'shot', planned: true }); }
-    for (const c of compares) { report.result({ action: 'plan', file: c.compare, input: c.before.input, size: c.before.size.id, scheme: c.before.scheme, full: c.before.full }); report.summary.outputs.push({ path: path.join(into, c.compare), kind: 'compare', planned: true }); }
+    for (const s of shots) { report.result({ action: 'plan', file: s.file, input: s.input, size: s.size.id, scheme: s.scheme, browser: s.browser, full: s.full }); report.summary.outputs.push({ path: path.join(into, s.file), kind: 'shot', browser: s.browser, planned: true }); }
+    for (const c of compares) { report.result({ action: 'plan', file: c.compare, input: c.before.input, size: c.before.size.id, scheme: c.before.scheme, browser: c.before.browser, full: c.before.full }); report.summary.outputs.push({ path: path.join(into, c.compare), kind: 'compare', planned: true }); }
     if (sheet) { report.result({ action: 'plan', file: 'contact-sheet.png' }); report.summary.outputs.push({ path: path.join(into, 'contact-sheet.png'), kind: 'sheet', planned: true }); }
     if (!p.json) {
       process.stdout.write(`${many(shots.length, 'picture')} would go into ${plan.shownText(path.resolve(p.out))}:\n`);
@@ -339,16 +343,25 @@ async function main_(p) {
       process.stderr.write(`Shooting ${plan.shownText(name)}\n`);
     }
   };
-  const result = await engine.run(first.targets, { ...options, ctl: running.ctl, onProgress });
+  // One plain line before a browser is fetched for the first time. On stderr only (stdout is the report),
+  // and not at all under --quiet.
+  const onFetch = ({ browser, sizeMB, folder }) => {
+    if (p.quiet) return;
+    const label = (plan.BROWSERS.find((b) => b.id === browser) || { label: browser }).label;
+    process.stderr.write(`Just Shots needs ${label} to take these pictures. Getting it once (about ${Math.max(1, Math.round(Number(sizeMB) || 0))} MB) into ${plan.shownText(folder)}.\n`);
+  };
+  // JUSTSHOTS_SHOOTERS names a module to take the pictures instead of the built-in ones: for tests.
+  const shooters = process.env.JUSTSHOTS_SHOOTERS ? require(path.resolve(process.env.JUSTSHOTS_SHOOTERS)) : undefined;
+  const result = await engine.run(first.targets, { ...options, ctl: running.ctl, onProgress, onFetch, ...(shooters ? { shooters } : {}) });
 
   for (const s of result.shots) {
     const warnings = result.warnings.filter((w) => w.file === s.file).map(({ id, message }) => ({ id, message }));
-    report.result({ action: 'shot', file: s.file, path: path.join(result.folder, s.file), input: s.input, finalUrl: s.finalUrl, title: s.title, status: s.status, size: { id: s.size, width: s.width, height: s.height, ratio: s.ratio }, scheme: s.scheme, asked: s.asked, full: s.full, pxWidth: s.pxWidth, pxHeight: s.pxHeight, bytes: s.bytes, settled: s.settled, truncated: s.truncated, requests: s.requests, pageErrors: s.pageErrors, crop: s.crop, scroll: s.scroll, pair: s.pair, warnings });
+    report.result({ action: 'shot', file: s.file, path: path.join(result.folder, s.file), input: s.input, finalUrl: s.finalUrl, title: s.title, status: s.status, size: { id: s.size, width: s.width, height: s.height, ratio: s.ratio }, scheme: s.scheme, asked: s.asked, browser: s.browser, full: s.full, pxWidth: s.pxWidth, pxHeight: s.pxHeight, bytes: s.bytes, settled: s.settled, truncated: s.truncated, requests: s.requests, pageErrors: s.pageErrors, crop: s.crop, scroll: s.scroll, pair: s.pair, warnings });
   }
   for (const c of result.composites) report.result({ action: c.kind, file: c.file, path: path.join(result.folder, c.file), bytes: c.bytes, of: c.of });
   // The shared keys: every picture and composite as an output, every page that was loaded from
   // the network as fetched (a local page fetches nothing), every note as a warning with a stable code.
-  for (const s of result.shots) report.summary.outputs.push({ path: path.join(result.folder, s.file), kind: 'shot', bytes: s.bytes, size: s.size, scheme: s.scheme, full: s.full, pxWidth: s.pxWidth, pxHeight: s.pxHeight });
+  for (const s of result.shots) report.summary.outputs.push({ path: path.join(result.folder, s.file), kind: 'shot', bytes: s.bytes, size: s.size, scheme: s.scheme, browser: s.browser, full: s.full, pxWidth: s.pxWidth, pxHeight: s.pxHeight });
   for (const c of result.composites) report.summary.outputs.push({ path: path.join(result.folder, c.file), kind: c.kind, bytes: c.bytes });
   const seen = new Set();
   for (const s of result.shots) {
@@ -359,7 +372,7 @@ async function main_(p) {
   }
   const noted = new Set();
   for (const w of result.warnings) { const key = `${w.id}|${w.input}`; if (noted.has(key)) continue; noted.add(key); report.summary.warnings.push({ code: w.id, message: w.message }); }
-  for (const f of result.failed) report.error(f.code, f.message, { input: f.input, size: f.size, scheme: f.scheme });
+  for (const f of result.failed) report.error(f.code, f.message, { input: f.input, size: f.size, scheme: f.scheme, browser: f.browser });
   report.counts.skipped = result.skipped.length;
 
   if (!p.json) {
@@ -387,7 +400,7 @@ Usage
 
 Give it a web address, a local HTML file, or a text file with one address or
 file per line (use - to read the lines from standard input). It opens each page
-in a browser at each size you ask for, light or dark, waits for the page to
+in a browser (Chromium, or Firefox or WebKit with --browser) at each size you ask for, light or dark, waits for the page to
 settle, and saves a PNG named like home_phone_dark.png. With more than one
 picture it also makes a contact sheet. With --compare it puts two versions
 side by side: the page you gave is Before (left), the --compare page is After
@@ -421,6 +434,7 @@ function describe() {
     licence: pkg.license,
     kit: JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'kit.lock'), 'utf8')).kit,
     command: 'justshots',
+    browsers: plan.BROWSERS.map((b) => ({ id: b.id, label: b.label, default: b.id === 'chromium' })),
     job: 'Take pictures of a web page or a list of pages at phone, tablet and desktop sizes, light and dark, first screen or full page, and compare two versions.',
     network: {
       fetches: true,
@@ -432,7 +446,7 @@ function describe() {
     emits: { mediaTypes: ['image/png', 'text/html'], extensions: ['.png', '.html'] },
     arguments: [{ name: 'input', type: 'url-or-path', required: true, repeatable: true, help: 'a web address, an HTML file, or a list file; - reads lines from stdin.' }],
     options: OPTIONS,
-    output: { files: 'one PNG per page, size and scheme in the folder, named page-name_size_scheme[_full].png; with --compare the two sides are name_before_... and name_after_... (the label, and the second page\'s own name when it differs) and the picture name_size_scheme_compare.png; the scheme in a name is the theme the page showed when a storage or session file was given; contact-sheet.png; a name that is taken becomes "name 2"' },
+    output: { files: 'one PNG per page, size, scheme and browser in the folder, named page-name_size_scheme[_full].png (with more than one browser, page-name_size_scheme_browser[_full].png); with --compare the two sides are name_before_... and name_after_... (the label, and the second page\'s own name when it differs) and the picture name_size_scheme_compare.png; the scheme in a name is the theme the page showed when a storage or session file was given; contact-sheet.png; a name that is taken becomes "name 2"' },
     presets: plan.SIZES.map((s) => ({ id: s.id, width: s.width, height: s.height, ratio: s.ratio, mobile: s.mobile })),
     result: {
       done: 'the last line, always: type, ok, results, skipped, failed, exit, folder, and the keys the family shares: tool, version, input (a string, or an array for several), fetched ([{url, bytes, status, requests, hosts}], empty for a local page), outputs ([{path, kind, ...}]), warnings ([{code, message}])',
@@ -442,6 +456,7 @@ function describe() {
         missing: 'there is nothing at that path',
         unreadable: 'a file or list could not be read',
         'no-electron': 'there is no browser to shoot with',
+        'no-browser': 'a browser asked for with --browser could not be made ready (not fetched, or not available here)',
         'load-failed': 'the page could not be loaded (not found, refused, too slow, a bad certificate)',
         'http-status': 'the page answered 400 or more',
         'no-match': 'nothing on the page matches --selector, or what does has no size',
@@ -520,7 +535,7 @@ async function main(argv) {
       }
     } else {
       exit = 1;
-      const code = ['missing', 'unreadable', 'no-electron', 'blocked', 'export-failed', 'load-failed', 'capture-failed'].includes(err.code) ? err.code : 'failed';
+      const code = ['missing', 'unreadable', 'no-electron', 'no-browser', 'blocked', 'export-failed', 'load-failed', 'capture-failed'].includes(err.code) ? err.code : 'failed';
       if (!err.reported) {
         report.error(code, sentence(err));
         process.stderr.write(`${code}: ${sentence(err)}\n`);

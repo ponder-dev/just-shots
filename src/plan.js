@@ -81,6 +81,31 @@ function parseSizes(list) {
   return out;
 }
 
+/* --- browsers ---------------------------------------------------------- */
+
+const BROWSERS = [
+  { id: 'chromium', label: 'Chromium' },
+  { id: 'firefox', label: 'Firefox' },
+  { id: 'webkit', label: 'WebKit' },
+];
+
+/**
+ * The browsers to shoot in: an array or a comma separated string. Names are not case sensitive; the
+ * answer has each once, always in the order chromium, firefox, webkit. Anything else is refused in words.
+ */
+function parseBrowsers(list) {
+  const items = Array.isArray(list) ? list : String(list == null ? '' : list).split(',');
+  const picked = new Set();
+  for (const item of items) {
+    const raw = String(item == null ? '' : item).trim().toLowerCase();
+    if (!raw) continue;
+    if (!BROWSERS.some((b) => b.id === raw)) throw usage(planWords.t('"{name}" is not a browser Just Shots knows. Use {browsers}.', { name: shownText(raw), browsers: BROWSERS.map((b) => b.id).join(', ') }));
+    picked.add(raw);
+  }
+  if (!picked.size) throw usage(planWords.t('Give at least one browser.'));
+  return BROWSERS.map((b) => b.id).filter((id) => picked.has(id));
+}
+
 /* --- where on the page ------------------------------------------------- */
 
 /**
@@ -195,9 +220,10 @@ function schemeList(schemes) {
   return [schemes === 'dark' ? 'dark' : 'light'];
 }
 
-function shotName({ name, size, scheme, full }) {
+/** `browser` is given only when more than one browser is picked: one browser keeps the name as it always was. */
+function shotName({ name, size, scheme, full, browser }) {
   const sizeId = typeof size === 'string' ? size : size.id;
-  return `${name}_${sizeId}_${scheme}${full ? '_full' : ''}.png`;
+  return `${name}_${sizeId}_${scheme}${browser ? `_${browser}` : ''}${full ? '_full' : ''}.png`;
 }
 
 /**
@@ -208,6 +234,8 @@ function planShots(targets, options = {}) {
   const sizes = (options.sizes && options.sizes.length && typeof options.sizes[0] === 'string') ? parseSizes(options.sizes) : (options.sizes && options.sizes.length ? options.sizes : parseSizes(['desktop']));
   const schemes = schemeList(options.schemes);
   const full = !!options.full;
+  const browsers = options.browsers === undefined || options.browsers === null ? ['chromium'] : parseBrowsers(options.browsers);
+  const inName = browsers.length > 1;
   const compares = options.compare || null;
   const labels = pairLabels(options.labels);
   const warnings = [];
@@ -228,25 +256,28 @@ function planShots(targets, options = {}) {
     const after = compares ? compares[i] : null;
     for (const size of sizes) {
       for (const scheme of schemes) {
-        const base = { size, scheme, full };
+        for (const browser of browsers) {
+        const base = { size, scheme, full, browser };
+        const bn = inName ? browser : undefined;
         if (!after) {
-          shots.push({ input: target.input, target, ...base, pair: null, nameBase: target.name, file: unique(shotName({ name: target.name, size, scheme, full })) });
+          shots.push({ input: target.input, target, ...base, pair: null, nameBase: target.name, file: unique(shotName({ name: target.name, size, scheme, full, browser: bn })) });
         } else {
           // Each side is named after its own page and its own label, so the two files can be told apart.
           const bName = `${target.name}_${labels.slugs[0]}`;
           const aName = `${after.name || target.name}_${labels.slugs[1]}`;
-          const b = { input: target.input, target, ...base, pair: 'before', nameBase: bName, file: unique(shotName({ name: bName, size, scheme, full })) };
-          const a = { input: after.input, target: after, ...base, pair: 'after', nameBase: aName, file: unique(shotName({ name: aName, size, scheme, full })) };
+          const b = { input: target.input, target, ...base, pair: 'before', nameBase: bName, file: unique(shotName({ name: bName, size, scheme, full, browser: bn })) };
+          const a = { input: after.input, target: after, ...base, pair: 'after', nameBase: aName, file: unique(shotName({ name: aName, size, scheme, full, browser: bn })) };
           shots.push(b, a);
           const both = target.name + (labels.custom ? `_${labels.slugs[0]}-vs-${labels.slugs[1]}` : '');
-          const stem = shotName({ name: both, size, scheme, full }).replace(/\.png$/, '');
+          const stem = shotName({ name: both, size, scheme, full, browser: bn }).replace(/\.png$/, '');
           pairs.push({ before: b, after: a, compare: unique(`${stem}_compare.png`), slider: options.slider ? unique(`${stem}_slider.html`) : null });
+        }
         }
       }
     }
   });
   const sheet = options.sheet === undefined ? shots.length > 1 : !!options.sheet;
-  return { shots, compares: pairs, sheet: sheet && shots.length > 1, warnings };
+  return { shots, compares: pairs, sheet: sheet && shots.length > 1, warnings, browsers };
 }
 
 /* --- where the pictures go --------------------------------------------- */
@@ -531,7 +562,7 @@ r.addEventListener('input',go);go();
 }
 
 const justshotsPlan = {
-  SIZES, LIMITS, parseSize, parseSizes, parseScroll, checkWhere, waitForSelector,
+  SIZES, LIMITS, BROWSERS, parseBrowsers, parseSize, parseSizes, parseScroll, checkWhere, waitForSelector,
   classifyInput, normaliseUrl, slug, nameFor, shotName, planShots, parseListLines, pairLabels, parseLabels, setScheme,
   useWords, words: wordsInUse,
   savedCount, isPrivateAddress, pageKind, insideFolder, fileUrlToPath, requestVerdict, hostAllowed, parseAllow,
