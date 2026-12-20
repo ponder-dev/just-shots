@@ -18,6 +18,11 @@
  * goes, is src/plan.js, which the command line shares.
  */
 
+// The command line may name this very app as its browser (JUSTSHOTS_ELECTRON pointing at the installed Just Shots).
+// It then starts the app with the shooter's own entry file as an argument: run that, not the window.
+const asked = process.env.JUSTSHOTS_TRANSPORT ? process.argv.slice(1).find((a) => /[\\/]shoot-main\.cjs$/.test(a)) : null;
+if (asked) { require(asked); return; }
+
 const { app, BrowserWindow, screen, ipcMain, dialog, shell, protocol, session } = require('electron');
 // Chromium's shared memory is a 64 MB disk in a container, too small for a tall picture: use the ordinary disk.
 if (process.platform === 'linux') app.commandLine.appendSwitch('disable-dev-shm-usage');
