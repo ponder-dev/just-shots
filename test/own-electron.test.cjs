@@ -81,9 +81,9 @@ test('parseShasums reads the six desktop zips and refuses a list that lacks one'
 });
 
 test('the cache folder is the per-user one on each system', () => {
-  assert.equal(own.cacheDir({ tool: 'justshots', version: '1.0.0', platform: 'darwin', env: {}, home: '/h' }), '/h/Library/Caches/justshots/electron-1.0.0');
-  assert.equal(own.cacheDir({ tool: 'justshots', version: '1.0.0', platform: 'linux', env: {}, home: '/h' }), '/h/.cache/justshots/electron-1.0.0');
-  assert.equal(own.cacheDir({ tool: 'justshots', version: '1.0.0', platform: 'linux', env: { XDG_CACHE_HOME: '/x' }, home: '/h' }), '/x/justshots/electron-1.0.0');
+  assert.equal(own.cacheDir({ tool: 'justshots', version: '1.0.0', platform: 'darwin', env: {}, home: '/h', path: path.posix }), '/h/Library/Caches/justshots/electron-1.0.0');
+  assert.equal(own.cacheDir({ tool: 'justshots', version: '1.0.0', platform: 'linux', env: {}, home: '/h', path: path.posix }), '/h/.cache/justshots/electron-1.0.0');
+  assert.equal(own.cacheDir({ tool: 'justshots', version: '1.0.0', platform: 'linux', env: { XDG_CACHE_HOME: '/x' }, home: '/h', path: path.posix }), '/x/justshots/electron-1.0.0');
   assert.equal(path.win32.normalize(own.cacheDir({ tool: 'justshots', version: '1.0.0', platform: 'win32', env: { LOCALAPPDATA: 'C:\\L' }, home: 'C:\\h', path: path.win32 })), 'C:\\L\\justshots\\electron-1.0.0');
 });
 
@@ -106,7 +106,7 @@ test('first run downloads, checks, unpacks with links and program bits, tells on
     assert.equal(typeof s.said[0].sizeMB, 'number');
     assert.equal(s.said[0].folder, own.cacheDir({ ...s.opts, version: '9.9.9' }));
     assert.ok(fs.existsSync(exe));
-    assert.ok(fs.statSync(exe).mode & 0o100, 'program bit kept');
+    if (process.platform !== 'win32') assert.ok(fs.statSync(exe).mode & 0o100, 'program bit kept'); // Windows has no program bit
     const root = own.cacheDir({ ...s.opts, version: '9.9.9' });
     assert.equal(fs.readlinkSync(path.join(root, 'lib')), 'resources');
     assert.ok(!fs.readdirSync(path.dirname(root)).some((f) => f.endsWith('.zip') || f.endsWith('.part')), 'the zip is not kept');
@@ -125,7 +125,7 @@ test('a Mac archive keeps its framework links and its program', async () => {
     const exe = await own.ensure({ ...s.opts, baseUrl: fake.base });
     assert.ok(exe.endsWith(path.join('Electron.app', 'Contents', 'MacOS', 'Electron')));
     assert.ok(fs.lstatSync(path.join(path.dirname(path.dirname(exe)), 'Frameworks', 'F')).isSymbolicLink());
-    assert.ok(fs.statSync(exe).mode & 0o100);
+    if (process.platform !== 'win32') assert.ok(fs.statSync(exe).mode & 0o100); // Windows has no program bit
   } finally { await fake.close(); }
 });
 
