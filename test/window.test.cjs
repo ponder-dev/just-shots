@@ -78,6 +78,8 @@ app.setPath('userData', profile);
 app.setPath('sessionData', profile);
 app.disableHardwareAcceleration();
 app.on('window-all-closed', () => {});
+// Windows keeps a folder busy for a moment after a file in it closes: try again, and never let tidying end the test.
+function tidy(p) { try { fs.rmSync(p, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch (e) { /* still in use: the system clears its temp folder */ } }
 process.on('exit', () => { try { fs.rmSync(profile, { recursive: true, force: true }); } catch (e) { /* in use */ } });
 
 /* --- checks that do not need a window ---------------------------------- */
@@ -186,7 +188,7 @@ async function checkMediaScheme() {
   } catch (err) {
     problems.push('media scheme: ' + err.message);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    tidy(dir);
   }
 }
 
@@ -593,7 +595,7 @@ async function checkTheWindow(win) {
     try { cdp.detach(); } catch (e) { /* already detached */ }
     server.closeAllConnections && server.closeAllConnections();
     await new Promise((r) => server.close(r));
-    fs.rmSync(base, { recursive: true, force: true });
+    tidy(base);
   }
 }
 
@@ -718,7 +720,7 @@ async function checkLayout(win) {
   } finally {
     try { cdp.detach(); } catch (e) { /* detached */ }
     win.setContentSize(1280, 800);
-    fs.rmSync(base, { recursive: true, force: true });
+    tidy(base);
   }
 }
 
@@ -850,7 +852,7 @@ async function checkWhere(win) {
   } finally {
     try { cdp.detach(); } catch (e) { /* detached */ }
     win.setContentSize(1280, 800);
-    fs.rmSync(base, { recursive: true, force: true });
+    tidy(base);
   }
 }
 
@@ -1026,7 +1028,7 @@ async function checkBrowsers(win) {
     try { cdp.detach(); } catch (e) { /* detached */ }
     await js(`window.localStorage.clear()`).catch(() => {});
     win.setContentSize(1280, 800);
-    fs.rmSync(base, { recursive: true, force: true });
+    tidy(base);
   }
 }
 
@@ -1130,7 +1132,7 @@ async function checkFit(win) {
   } finally {
     try { cdp.detach(); } catch (e) { /* detached */ }
     win.setContentSize(1280, 800);
-    fs.rmSync(base, { recursive: true, force: true });
+    tidy(base);
   }
 }
 
@@ -1245,7 +1247,7 @@ async function checkYourTurn(win) {
     dialog.showOpenDialog = realOpen;
     server.close();
     if (!win.isDestroyed()) { await win.loadFile(path.join(RENDERER, 'index.html')); await wait(500); }
-    fs.rmSync(root, { recursive: true, force: true });
+    tidy(root);
   }
 }
 
@@ -1389,7 +1391,7 @@ async function checkTheWalk(win) {
     await snapAll('11-failed');
   } finally {
     await new Promise((r) => { server.closeAllConnections && server.closeAllConnections(); server.close(r); });
-    fs.rmSync(out, { recursive: true, force: true });
+    tidy(out);
     try { cdp.detach(); } catch (e) { /* detached */ }
   }
 }
@@ -1469,7 +1471,7 @@ async function checkLanguageSwitch(win) {
   } finally {
     try { cdp.detach(); } catch (e) { /* already detached */ }
     try { await js(`window.localStorage.clear()`); } catch (e) { /* nothing to clear */ }
-    fs.rmSync(base, { recursive: true, force: true });
+    tidy(base);
   }
 }
 
