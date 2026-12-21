@@ -57,7 +57,9 @@ async function serve(files, { slow = 0 } = {}) {
     setTimeout(() => { res.setHeader('content-length', body.length); res.end(body); }, slow);
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  return { url: `http://127.0.0.1:${server.address().port}`, hits, close: () => new Promise((r) => server.close(r)) };
+  // Kept-alive connections would hold the server, and the test file, open (Windows waits on them).
+  server.unref();
+  return { url: `http://127.0.0.1:${server.address().port}`, hits, close: () => new Promise((r) => { server.closeAllConnections(); server.close(r); }) };
 }
 
 // A fake list for this machine, pointing at a zip the test serves.
@@ -242,4 +244,12 @@ test('the window\'s plain scripts declare no top-level name twice (a repeat blan
       seen.set(m[1], f);
     }
   }
+});
+
+// If anything is still open once every test is done, say what and fail, rather than hang the run.
+after(() => {
+  setTimeout(() => {
+    console.error('browsers.test: still open after every test: ' + JSON.stringify(process.getActiveResourcesInfo()));
+    process.exit(1);
+  }, 15000).unref();
 });
