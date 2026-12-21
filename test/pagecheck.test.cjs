@@ -429,3 +429,22 @@ test('saved state reaches the same site after a redirect, and never another one'
   for (const [named, here] of yes) assert.equal(sameStateSite(here, named), true, `${named} -> ${here}`);
   for (const [named, here] of no) assert.equal(sameStateSite(here, named), false, `${named} -> ${here}`);
 });
+
+test('a file that answered 404 is counted even when the browser then aborts it', () => {
+  const { failureLog } = require('../src/shoot-electron.cjs');
+  const log = failureLog(100, new Set());
+  // What a 404 stylesheet does in Chromium, some of the time: the answer starts, then the load is aborted.
+  const css = { id: 5, url: 'http://x.test/missing.css', resourceType: 'stylesheet', statusCode: 404 };
+  log.responseStarted(css);
+  log.errorOccurred({ ...css, error: 'net::ERR_ABORTED' });
+  // The other order of events, and an ordinary 404 that completes.
+  const png = { id: 6, url: 'http://x.test/missing.png', resourceType: 'image', statusCode: 404 };
+  log.responseStarted(png);
+  log.completed(png);
+  assert.deepEqual(log.list.map((f) => [f.url.split('/').pop(), f.status]), [['missing.css', 404], ['missing.png', 404]]);
+  // An abort with no answer, a good answer, and the page's own address are not failures.
+  log.errorOccurred({ id: 7, url: 'http://x.test/a.js', resourceType: 'script', error: 'net::ERR_ABORTED' });
+  log.responseStarted({ id: 8, url: 'http://x.test/ok.js', resourceType: 'script', statusCode: 200 });
+  log.responseStarted({ id: 9, url: 'http://x.test/', resourceType: 'mainFrame', statusCode: 404 });
+  assert.equal(log.list.length, 2);
+});

@@ -193,25 +193,21 @@ function create({ version = '0', electron = require('electron'), userAgent = nul
       callback({});
     });
     const finishRequest = (details) => { inflight.delete(details.id); lastActivity = Date.now(); };
-    ses.webRequest.onResponseStarted((details) => { if (details.resourceType === 'mainFrame') { answered = true; mainStatus = details.statusCode; } });
     // A request the page made that answered 400 or more, or never loaded. The page's own address is not
     // listed here: it fails the shot (http-status, load-failed) instead.
-    const addFailed = (entry) => {
-      if (requests.failed.length >= MAX_FAILED) return;
-      if (requests.failed.some((f) => f.url === entry.url && f.status === entry.status && f.reason === entry.reason)) return;
-      requests.failed.push(entry);
-    };
+    const failures = failureLog(MAX_FAILED, refused);
+    requests.failed = failures.list;
+    ses.webRequest.onResponseStarted((details) => {
+      if (details.resourceType === 'mainFrame') { answered = true; mainStatus = details.statusCode; }
+      else failures.responseStarted(details);
+    });
     ses.webRequest.onCompleted((details) => {
       if (details.resourceType === 'mainFrame') mainStatus = details.statusCode;
-      else if (details.statusCode >= 400 && !/^(data|blob):/.test(details.url)) addFailed({ url: plan.shownText(details.url).slice(0, 300), status: details.statusCode });
+      else failures.completed(details);
       finishRequest(details);
     });
     ses.webRequest.onErrorOccurred((details) => {
-      const why = String(details.error || '').replace(/^net::/, '');
-      // Cancelled by this tool, or by the page itself moving on or stopping: not a request that failed.
-      if (details.resourceType !== 'mainFrame' && !refused.has(details.id) && why && why !== 'ERR_ABORTED' && why !== 'ERR_BLOCKED_BY_CLIENT' && !/^(data|blob):/.test(details.url)) {
-        addFailed({ url: plan.shownText(details.url).slice(0, 300), reason: why });
-      }
+      failures.errorOccurred(details);
       finishRequest(details);
     });
 
@@ -547,6 +543,33 @@ function create({ version = '0', electron = require('electron'), userAgent = nul
   return { shoot, draw, close };
 }
 
+// The files a page asked for that did not come: answered 400 or more, or never loaded. An answer is
+// counted when it starts, because Chromium sometimes aborts a 404 stylesheet right after, and that
+// abort arrives as an error instead of a completed request. `refused` holds the request ids this tool
+// cancelled itself: blocked, not failed.
+function failureLog(max, refused) {
+  const list = [];
+  const add = (entry) => {
+    if (list.length >= max) return;
+    if (list.some((f) => f.url === entry.url && f.status === entry.status && f.reason === entry.reason)) return;
+    list.push(entry);
+  };
+  const shown = (details) => plan.shownText(details.url).slice(0, 300);
+  const answeredBad = (details) => details.resourceType !== 'mainFrame' && details.statusCode >= 400 && !/^(data|blob):/.test(details.url);
+  return {
+    list,
+    responseStarted(details) { if (answeredBad(details)) add({ url: shown(details), status: details.statusCode }); },
+    completed(details) { if (answeredBad(details)) add({ url: shown(details), status: details.statusCode }); },
+    errorOccurred(details) {
+      const why = String(details.error || '').replace(/^net::/, '');
+      if (details.resourceType === 'mainFrame' || refused.has(details.id) || /^(data|blob):/.test(details.url)) return;
+      if (details.statusCode >= 400) return; // it answered; the answer is already counted
+      // Cancelled by the page itself moving on or stopping: not a request that failed.
+      if (why && why !== 'ERR_ABORTED' && why !== 'ERR_BLOCKED_BY_CLIENT') add({ url: shown(details), reason: why });
+    },
+  };
+}
+
 function plainLoadError({ code, desc }) {
   const d = String(desc || '');
   if (/NAME_NOT_RESOLVED/.test(d)) return say().t('That address could not be found. Check the spelling and your connection.');
@@ -558,4 +581,4 @@ function plainLoadError({ code, desc }) {
   return say().t('The page could not be loaded ({why}).', { why: d || code });
 }
 
-module.exports = { create, shotWindowOptions, sameStateSite, SHOWN_SCHEME };
+module.exports = { create, failureLog, shotWindowOptions, sameStateSite, SHOWN_SCHEME };
