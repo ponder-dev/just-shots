@@ -267,8 +267,9 @@ test('a run with a stand-in shooters module: the fetch line is one stderr line, 
   page('fe.html');
   const stub = path.join(dir, 'stub-shooters.cjs');
   fs.writeFileSync(stub, `const fx = require(${JSON.stringify(path.join(__dirname, 'fixtures.cjs'))});
-exports.create = (browser, opts) => { if (browser !== 'chromium' && opts.onFetch) opts.onFetch({ browser, sizeMB: 80, folder: '/cache/justshots' }); return fx.fakeShooter(); };`);
-  const env = { ...process.env, JUSTSHOTS_SHOOTERS: stub };
+require(${JSON.stringify(path.join(__dirname, '..', 'src', 'shooters.cjs'))}).create = (browser, opts) => { if (browser !== 'chromium' && opts.onFetch) opts.onFetch({ browser, sizeMB: 80, folder: '/cache/justshots' }); return fx.fakeShooter(); };`);
+  // The stand-in goes in ahead of the command line, as a preload, so the program itself carries no test switch.
+  const env = { ...process.env, NODE_OPTIONS: `--require=${stub}` };
   const loud = run(['fe.html', '--browser', 'chromium,firefox', '-o', 'fe1'], { env });
   assert.equal(loud.status, 0, loud.stderr);
   assert.match(loud.stderr, /^Just Shots needs Firefox to take these pictures\. Getting it once \(about 80 MB\) into \/cache\/justshots\.$/m);
@@ -282,4 +283,14 @@ exports.create = (browser, opts) => { if (browser !== 'chromium' && opts.onFetch
   const shots = js.lines.filter((l) => l.action === 'shot');
   assert.deepEqual(shots.map((l) => l.browser), ['chromium', 'firefox']);
   assert.deepEqual(js.lines.at(-1).outputs.filter((o) => o.kind === 'shot').map((o) => o.browser), ['chromium', 'firefox']);
+});
+
+test('a browser that will not start ends the run with its plain line, and the program exits by itself', () => {
+  page('nostart.html');
+  const bad = path.join(dir, 'no-start-firefox');
+  fs.writeFileSync(bad, '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  const r = run(['nostart.html', '--browser', 'firefox', '-o', 'ns'], { env: { ...process.env, JUSTSHOTS_FIREFOX: bad }, timeout: 40000, killSignal: 'SIGKILL' });
+  assert.equal(r.error, undefined, 'the program did not end by itself');
+  assert.equal(r.status, 1, r.stderr);
+  assert.match(r.stderr, /Firefox could not start/);
 });

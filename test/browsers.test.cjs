@@ -228,3 +228,18 @@ test('only chromium draws', async () => {
   await assert.rejects(s.draw({ svg: '', width: 1, height: 1 }), (e) => e.code === 'capture-failed');
   await s.close();
 });
+
+test('the window\'s plain scripts declare no top-level name twice (a repeat blanks the whole window)', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'index.html'), 'utf8');
+  const files = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => path.join(__dirname, '..', 'src', 'renderer', m[1]));
+  assert.ok(files.length >= 4);
+  const seen = new Map();
+  for (const f of files) {
+    const src = fs.readFileSync(f, 'utf8');
+    // top level only: a declaration at the start of a line
+    for (const m of src.matchAll(/^(?:const|let|class)\s+([A-Za-z_$][\w$]*)/gm)) {
+      assert.ok(!seen.has(m[1]), `${m[1]} is declared in both ${path.basename(seen.get(m[1]) || '')} and ${path.basename(f)}`);
+      seen.set(m[1], f);
+    }
+  }
+});

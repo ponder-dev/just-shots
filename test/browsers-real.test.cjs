@@ -139,3 +139,17 @@ for (const browser of on ? list : []) {
 }
 
 if (!on) test('real browsers: skipped unless JUSTSHOTS_REAL_BROWSERS=1', { skip: true }, () => {});
+
+// The first picture of a run that has to fetch its browser: the fetch is not part of the page's own wait.
+for (const browser of on ? list.slice(0, 1) : []) {
+  test(`${browser}: a slow first fetch does not use up the page's wait`, { timeout: 600000 }, async (t) => {
+    const pb = require('../src/playwright-browsers.cjs');
+    const real = pb.ensure;
+    pb.ensure = async (o) => { await new Promise((r) => setTimeout(r, 6000)); return real(o); };
+    const site = await fx.server({ '/': { body: PAGE } });
+    const shooter = shooters.create(browser, { version: '1.0.0' });
+    t.after(async () => { pb.ensure = real; await shooter.close(); await site.close(); });
+    const r = await shooter.shoot({ target: { kind: 'url', url: `${site.origin}/`, name: 'slow' }, size: size('phone'), scheme: 'light', waitMs: 4000 });
+    assert.equal(r.settled.state, 'settled', JSON.stringify(r.settled));
+  });
+}

@@ -350,9 +350,7 @@ async function main_(p) {
     const label = (plan.BROWSERS.find((b) => b.id === browser) || { label: browser }).label;
     process.stderr.write(`Just Shots needs ${label} to take these pictures. Getting it once (about ${Math.max(1, Math.round(Number(sizeMB) || 0))} MB) into ${plan.shownText(folder)}.\n`);
   };
-  // JUSTSHOTS_SHOOTERS names a module to take the pictures instead of the built-in ones: for tests.
-  const shooters = process.env.JUSTSHOTS_SHOOTERS ? require(path.resolve(process.env.JUSTSHOTS_SHOOTERS)) : undefined;
-  const result = await engine.run(first.targets, { ...options, ctl: running.ctl, onProgress, onFetch, ...(shooters ? { shooters } : {}) });
+  const result = await engine.run(first.targets, { ...options, ctl: running.ctl, onProgress, onFetch });
 
   for (const s of result.shots) {
     const warnings = result.warnings.filter((w) => w.file === s.file).map(({ id, message }) => ({ id, message }));

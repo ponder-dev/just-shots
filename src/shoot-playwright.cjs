@@ -171,7 +171,7 @@ function create({ browser, version = '0', onFetch = null, pins = null, mirrors =
     const fileUrl = target.kind === 'file' ? pathToFileURL(target.file).href : target.url;
     const url = fileUrl;
     const waitMs = Math.max(1000, job.waitMs || 15000);
-    const started = Date.now();
+    let started = Date.now();
 
     let kind = plan.pageKind(url);
     let dir = null;
@@ -210,7 +210,10 @@ function create({ browser, version = '0', onFetch = null, pins = null, mirrors =
       requests.failed.push(entry);
     };
 
-    const b = await launched();
+    // The folder's server is closed again if the browser never gets as far as a page, or the program would not end.
+    let b;
+    try { b = await launched(); } catch (e) { if (served) served.close().catch(() => {}); throw e; }
+    started = Date.now();   // the page's wait starts when the browser is there; getting it is not the page's time
     const ua = userAgent || `${baseUA} JustShots/${version}`;
     const options = {
       viewport: { width: size.width, height: size.height },
@@ -229,7 +232,8 @@ function create({ browser, version = '0', onFetch = null, pins = null, mirrors =
     };
     // Firefox has no mobile mode (no meta viewport, no mobile layout); touch it can pretend.
     if (size.mobile) { options.hasTouch = true; if (browser !== 'firefox') options.isMobile = true; }
-    const context = await b.newContext(options);
+    let context;
+    try { context = await b.newContext(options); } catch (e) { if (served) served.close().catch(() => {}); throw e; }
     contexts.add(context);
 
     let cancelHook = null;

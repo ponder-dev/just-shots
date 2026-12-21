@@ -330,8 +330,8 @@ function addSize() {
 }
 
 // The browsers: the same chips as the sizes, as many at once as wanted, never none (Chromium comes back).
-const BROWSERS = [['chromium', 'Chromium'], ['firefox', 'Firefox'], ['webkit', 'WebKit']];
-const BROWSER_NAME = Object.fromEntries(BROWSERS);
+const BROWSER_CHIPS = [['chromium', 'Chromium'], ['firefox', 'Firefox'], ['webkit', 'WebKit']];
+const BROWSER_NAME = Object.fromEntries(BROWSER_CHIPS);
 const browserName = (id) => BROWSER_NAME[id] || id;
 const pickedBrowsers = new Set(settings.get('browsers').filter((id) => BROWSER_NAME[id]));
 if (!pickedBrowsers.size) pickedBrowsers.add('chromium');
@@ -339,7 +339,7 @@ if (!pickedBrowsers.size) pickedBrowsers.add('chromium');
 function drawBrowsers() {
   const box = el('browsers');
   box.replaceChildren();
-  for (const [id, name] of BROWSERS) {
+  for (const [id, name] of BROWSER_CHIPS) {
     const b = make('button', '', name);
     b.type = 'button';
     b.dataset.value = id;
@@ -357,7 +357,7 @@ function drawBrowsers() {
   }
 }
 // In their own order, whichever was clicked first.
-function browsersWanted() { return BROWSERS.map(([id]) => id).filter((id) => pickedBrowsers.has(id)); }
+function browsersWanted() { return BROWSER_CHIPS.map(([id]) => id).filter((id) => pickedBrowsers.has(id)); }
 drawBrowsers();
 
 const scheme = Kit.segmented(el('scheme'), [['light', t('Light')], ['dark', t('Dark')], ['both', t('Both')]], {
@@ -936,7 +936,7 @@ function sizeWords(s) {
 // The browsers a run used, in the usual order.
 function browsersIn(shots) {
   const seen = new Set((shots || []).map((s) => s.browser || 'chromium'));
-  return BROWSERS.map(([id]) => id).filter((id) => seen.has(id));
+  return BROWSER_CHIPS.map(([id]) => id).filter((id) => seen.has(id));
 }
 
 function shotLabel(s) {
@@ -1057,7 +1057,7 @@ function drawShots() {
         if (!bySize.has(k)) bySize.set(k, []);
         bySize.get(k).push(s);
       }
-      const order = BROWSERS.map(([id]) => id);
+      const order = BROWSER_CHIPS.map(([id]) => id);
       for (const group of bySize.values()) {
         const part = make('div', 'sh-size-group');
         part.dataset.size = group[0].size;
