@@ -399,7 +399,7 @@
   },
   "{selector} is not a CSS selector this page can use.": {
     "where": [
-      "src/shoot-electron.cjs:421",
+      "src/shoot-electron.cjs:417",
       "src/shoot-playwright.cjs:461"
     ],
     "context": [
@@ -409,7 +409,7 @@
   },
   "{selector} matches something with no size, so there is nothing to shoot. It may be hidden.": {
     "where": [
-      "src/shoot-electron.cjs:423",
+      "src/shoot-electron.cjs:419",
       "src/shoot-playwright.cjs:463"
     ],
     "context": [
@@ -952,7 +952,7 @@
   },
   "Cookie {n} in the session file could not be set for that page.": {
     "where": [
-      "src/shoot-electron.cjs:289",
+      "src/shoot-electron.cjs:285",
       "src/shoot-playwright.cjs:322"
     ],
     "context": [
@@ -1302,7 +1302,7 @@
   },
   "Nothing came back from that address in {n} second.|Nothing came back from that address in {n} seconds.": {
     "where": [
-      "src/shoot-electron.cjs:304",
+      "src/shoot-electron.cjs:300",
       "src/shoot-playwright.cjs:368"
     ],
     "context": [
@@ -1344,7 +1344,7 @@
   },
   "Nothing on this page matches {selector}.": {
     "where": [
-      "src/shoot-electron.cjs:422",
+      "src/shoot-electron.cjs:418",
       "src/shoot-playwright.cjs:462"
     ],
     "context": [
@@ -1714,7 +1714,7 @@
   },
   "That address was not loaded: {reason}.": {
     "where": [
-      "src/shoot-electron.cjs:298",
+      "src/shoot-electron.cjs:294",
       "src/shoot-playwright.cjs:184",
       "src/shoot-playwright.cjs:362"
     ],
@@ -1745,7 +1745,7 @@
   "That file could not be found.": {
     "where": [
       "src/shoot-electron.cjs:142",
-      "src/shoot-electron.cjs:557",
+      "src/shoot-electron.cjs:580",
       "src/shoot-playwright.cjs:98",
       "src/shoot-playwright.cjs:181",
       "src/shoot-playwright.cjs:183"
@@ -1823,7 +1823,7 @@
   "The browser is closed.": {
     "where": [
       "src/shoot-electron.cjs:129",
-      "src/shoot-electron.cjs:494",
+      "src/shoot-electron.cjs:490",
       "src/shoot-playwright.cjs:168"
     ],
     "context": [
@@ -1868,7 +1868,7 @@
   },
   "The page could not be loaded ({why}).": {
     "where": [
-      "src/shoot-electron.cjs:558",
+      "src/shoot-electron.cjs:581",
       "src/shoot-playwright.cjs:99",
       "src/shoot-playwright.cjs:364"
     ],
@@ -1920,7 +1920,7 @@
   },
   "The picture could not be drawn ({why}).": {
     "where": [
-      "src/shoot-electron.cjs:532"
+      "src/shoot-electron.cjs:528"
     ],
     "context": [
       "throw fail('capture-failed', say().t('The picture could not be drawn ({why}).', { why: String(err && err.message).split('\\n')[0] }));"
@@ -1928,7 +1928,7 @@
   },
   "The picture could not be taken ({why}).": {
     "where": [
-      "src/shoot-electron.cjs:482",
+      "src/shoot-electron.cjs:478",
       "src/shoot-playwright.cjs:516"
     ],
     "context": [
@@ -1938,7 +1938,7 @@
   },
   "The picture could not be taken.": {
     "where": [
-      "src/shoot-electron.cjs:468",
+      "src/shoot-electron.cjs:464",
       "src/shoot-playwright.cjs:500"
     ],
     "context": [
@@ -2020,7 +2020,7 @@
   },
   "There is no internet connection.": {
     "where": [
-      "src/shoot-electron.cjs:556",
+      "src/shoot-electron.cjs:579",
       "src/shoot-playwright.cjs:97"
     ],
     "context": [
@@ -2080,7 +2080,7 @@
   },
   "This page took too long to shoot.": {
     "where": [
-      "src/shoot-electron.cjs:240",
+      "src/shoot-electron.cjs:236",
       "src/shoot-playwright.cjs:243"
     ],
     "context": [
