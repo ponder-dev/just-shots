@@ -419,7 +419,7 @@ Exit status: 0 done, 1 nothing could be shot, 2 usage, 3 partly done, 4 with
 --json every outcome, a bad option included, is JSON lines on stdout ending in
 a "done" line.
 
-Next step: Just Preview shows how a link will look when it is shared.`;
+Next step: Just Peek shows how a link will look when it is shared.`;
 }
 
 function describe() {
@@ -468,7 +468,7 @@ function describe() {
       },
     },
     needs: [],
-    related: [{ name: 'justpreview', why: 'how the link looks when it is shared' }],
+    related: [{ name: 'justpeek', why: 'how the link looks when it is shared' }],
     io: {
       stdin: 'read only when an input is -',
       stdout: 'a short report; with --json, JSON lines and nothing else',

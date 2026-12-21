@@ -28,7 +28,7 @@ lines, or a `.txt` with one address or file per line and `#` comments. The comma
 `shots` (`shots 2` if taken) in the folder you choose, or in `./shots`. Nothing is overwritten, ever (a taken name
 becomes `name 2.png`). The window ends with the family's done line: what was written, Show me the folder, Start
 again. The command line's `--json` ends with a line carrying `tool`, `version`, `input`, `fetched`, `outputs`,
-`warnings`, `ok`, the keys Preview and Icons share. Exit 0 all done, 1 nothing shot, 2 usage, 3 partly done, 4 (`--strict` only) a page with errors or failed requests.
+`warnings`, `ok`, the keys Peek and Icons share. Exit 0 all done, 1 nothing shot, 2 usage, 3 partly done, 4 (`--strict` only) a page with errors or failed requests.
 
 **What it fetches.** Only the address you name and what that page itself loads (its pictures, styles, scripts,
 fonts), all plain reads. A public page may not reach a private or local address; your own `localhost` page may
@@ -42,9 +42,9 @@ and once by the browser to connect. A hostile name server that answers different
 public page inward. It is left open (SWITCHES.md, 3). Pages shot over the internet are the person's own to name,
 and a page's own scripts may talk to whatever hosts the rule lets it reach.
 
-**How it fits with Preview and Icons.** Same address input row, same list file format, so one site list works in
-both Preview and Shots. When pictures are done, a line points to "Share cards with Just Preview" (how a link looks
-when shared). Hints only point; nothing is launched or handed between the apps. Preview points here for whole-page
+**How it fits with Peek and Icons.** Same address input row, same list file format, so one site list works in
+both Peek and Shots. When pictures are done, a line points to "Share cards with Just Peek" (how a link looks
+when shared). Hints only point; nothing is launched or handed between the apps. Peek points here for whole-page
 pictures.
 
 **The switches** (SWITCHES.md): the network exception (the built form, "Only pages on this computer", `--offline`,

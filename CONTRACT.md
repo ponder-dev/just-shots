@@ -287,8 +287,8 @@ The window and the command line start from the defaults in `src/switches.js`.
 
 ## 8. Family hints
 
-`--describe` carries `related: [{ name: 'justpreview', why: 'how the link looks when shared' }]`; the
-window shows it as the hint to Just Preview. Preview's own hint to Shots is its side.
+`--describe` carries `related: [{ name: 'justpeek', why: 'how the link looks when shared' }]`; the
+window shows it as the hint to Just Peek. Peek's own hint to Shots is its side.
 
 ## 9. Open
 

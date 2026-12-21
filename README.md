@@ -46,7 +46,7 @@ the button sticking to the window's foot.
   The padding round the pictures follows the theme, so a dark pair has no light grey.
 - **Take them again and compare** takes the same pages and sizes again, later, and sets each new picture
   beside the first: the same address at two times.
-- A hint at the foot points to Just Preview, for how a link looks when it is shared.
+- A hint at the foot points to Just Peek, for how a link looks when it is shared.
 
 ### The network, exactly
 

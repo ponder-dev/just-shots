@@ -890,7 +890,7 @@ function showResults() {
   drawNotes();
   drawShots();
   const hint = el('hint-preview');
-  hint.replaceChildren(Kit.icon('info'), document.createTextNode(t('Share cards with Just Preview: how a link looks when it is shared.')));
+  hint.replaceChildren(Kit.icon('info'), document.createTextNode(t('Share cards with Just Peek: how a link looks when it is shared.')));
 }
 
 // One failed picture, said whole: which page, then the size and light when

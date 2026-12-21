@@ -55,7 +55,7 @@ test('--describe is the shared schema, matches --help, and declares the one netw
   for (const o of d.options) for (const f of o.flags) assert.ok(help.includes(f), `--help lists ${f}`);
   assert.deepEqual(d.exitCodes.map((e) => e.code), [0, 1, 2, 3, 4, 129, 130, 143]);
   assert.ok(!d.options.some((o) => o.flags.includes('-q')));
-  assert.deepEqual(d.related.map((r) => r.name), ['justpreview']);
+  assert.deepEqual(d.related.map((r) => r.name), ['justpeek']);
   assert.deepEqual(d.presets.map((p) => p.id), ['phone', 'tablet', 'desktop', 'wide']);
 });
 

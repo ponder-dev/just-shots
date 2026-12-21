@@ -1160,7 +1160,7 @@ async function checkYourTurn(win) {
     const work = path.join(run, `turn-${n}`);
     fs.mkdirSync(work, { recursive: true });
     const h = { schema: 'ponderdev.turn/1', flow: 'Site pictures', step: n, of: 4, tool: 'justshots', files: [page], address: null, args: [],
-      workDir: work, done: path.join(run, `turn-${n}.done.json`), rest: [{ tool: 'justpreview', mode: 'auto' }], ...extra };
+      workDir: work, done: path.join(run, `turn-${n}.done.json`), rest: [{ tool: 'justpeek', mode: 'auto' }], ...extra };
     const file = path.join(run, `turn-${n}.json`);
     fs.writeFileSync(file, JSON.stringify(h));
     return { h, file };
@@ -1192,7 +1192,7 @@ async function checkYourTurn(win) {
     await open();
     if (!(await until(landed))) problems.push('turn: the handed page did not land');
     let b = await bar();
-    if (!b || b.where !== 'Step 2 of 4 in Site pictures' || b.next !== 'Next: Just Preview') problems.push('turn: the bar says ' + JSON.stringify(b));
+    if (!b || b.where !== 'Step 2 of 4 in Site pictures' || b.next !== 'Next: Just Peek') problems.push('turn: the bar says ' + JSON.stringify(b));
     if (b && (!b.done || !b.actions)) problems.push('turn: Done was awake before there was a result: ' + JSON.stringify(b));
     if (b && b.high > 40) problems.push('turn: the bar is ' + b.high + ' pixels tall, it should be one slim strip');
     const names = await js(`[...document.querySelectorAll('#targets .k-row-name')].map((n) => n.textContent).join()`);
