@@ -122,7 +122,7 @@ test('ensure: fetches once, checks, unpacks, marks, and the next run fetches not
   const exe = await pb.ensure({ browser: 'firefox', pins: fakePins(zip), mirrors: [s.url], home: h, env: {}, ...machine, onFetch: (x) => told.push(x) });
   assert.equal(exe, path.join(h, '.cache', 'justshots', 'firefox-9', 'firefox', 'firefox'));
   assert.ok(fs.existsSync(exe));
-  assert.ok(fs.statSync(exe).mode & 0o100, 'the program can run');
+  if (process.platform !== 'win32') assert.ok(fs.statSync(exe).mode & 0o100, 'the program can run'); // Windows has no program bit
   assert.ok(pb.isComplete(path.join(h, '.cache', 'justshots', 'firefox-9')));
   assert.equal(told.length, 1);
   assert.deepEqual(Object.keys(told[0]).sort(), ['browser', 'folder', 'sizeMB']);
