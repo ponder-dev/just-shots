@@ -11,6 +11,7 @@
  */
 
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const dns = require('node:dns');
 const http = require('node:http');
@@ -523,8 +524,37 @@ function create({ browser, version = '0', onFetch = null, pins = null, mirrors =
     }
   }
 
-  async function draw() {
-    throw fail('capture-failed', say().t('Only Chromium draws the sheets and comparisons.'));
+  // The sheets and side by sides of a run in this browser: an SVG of the tool's own, shown with no script and
+  // no network, and photographed at its size. An asset is a PNG, given as bytes or as a file.
+  async function draw({ svg, width, height, assets = {} }) {
+    if (closed) throw fail('capture-failed', say().t('The browser is closed.'));
+    const b = await launched();
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), 'justshots-draw-'));
+    let context = null;
+    try {
+      let text = svg;
+      // Longest names first, so asset:c1 is never taken out of asset:c10.
+      for (const [key, value] of Object.entries(assets).sort((x, y) => y[0].length - x[0].length)) {
+        let file = value;
+        if (Buffer.isBuffer(value)) { file = path.join(work, key.replace(/[^\w.-]/g, '_')); fs.writeFileSync(file, value); }
+        text = text.split(`asset:${key}`).join(pathToFileURL(file).href);
+      }
+      const svgFile = path.join(work, 'draw.svg');
+      fs.writeFileSync(svgFile, text);
+      context = await b.newContext({ viewport: { width, height }, deviceScaleFactor: 1, javaScriptEnabled: false, serviceWorkers: 'block' });
+      contexts.add(context);
+      await context.route(/^(?!file:|data:)/i, (route) => route.abort());
+      const page = await context.newPage();
+      await page.goto(pathToFileURL(svgFile).href, { waitUntil: 'load', timeout: LOAD_MS });
+      await sleep(150);
+      return await page.screenshot({ type: 'png', timeout: LOAD_MS });
+    } catch (err) {
+      if (err && err.code) throw err;
+      throw fail('capture-failed', say().t('The picture could not be drawn ({why}).', { why: String(err && err.message).split('\n')[0] }));
+    } finally {
+      if (context) { contexts.delete(context); try { await Promise.race([context.close(), sleep(5000)]); } catch (e) { /* closed */ } }
+      fs.rmSync(work, { recursive: true, force: true });
+    }
   }
 
   async function close() {

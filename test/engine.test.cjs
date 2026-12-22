@@ -247,21 +247,33 @@ test('run: one shooter per browser, lazily, each job carries its browser, all cl
   assert.deepEqual(fetched, [{ browser: 'firefox', sizeMB: 80, folder: '/cache' }]);
   assert.deepEqual(shooters.events.filter((e) => e.startsWith('close')).sort(), ['close chromium', 'close firefox']);
   assert.ok(shooters.events.indexOf('create firefox') > shooters.events.indexOf('create chromium'));
-  // two shots, so a sheet, and it was drawn by chromium
+  // two shots, so a sheet, drawn by chromium since the run has it
   assert.equal(shooters.made[0].shooter.drawn.length, 1);
   assert.equal(shooters.made[1].shooter.drawn.length, 0);
 });
 
-test('run: a firefox-only run draws its compare and sheet with chromium, made then', async () => {
+test('run: a firefox-only run draws its compare and sheet with firefox, and never asks for chromium', async () => {
   const shooters = fakeShooters();
   const { targets } = engine.resolveInputs([w('b2.html', fx.page())]);
   const other = engine.resolveInputs([w('b2o.html', fx.page())]).targets;
   const r = await engine.run(targets, { sizes: ['phone'], browsers: ['firefox'], compare: other, folder: path.join(dir, 'br2'), shooters });
-  assert.deepEqual(shooters.made.map((m) => m.browser), ['firefox', 'chromium']);
+  assert.deepEqual(shooters.made.map((m) => m.browser), ['firefox']);
   assert.deepEqual(r.shots.map((s) => s.file), ['b2_before_phone_light.png', 'b2o_after_phone_light.png']);
-  assert.ok(r.composites.some((c) => c.kind === 'compare'));
-  assert.equal(shooters.made[0].shooter.drawn.length, 0);
-  assert.equal(shooters.made[1].shooter.drawn.length >= 1, true);
+  assert.deepEqual(r.composites.map((c) => c.kind), ['compare', 'sheet']);
+  assert.equal(shooters.made[0].shooter.drawn.length, 2);
+});
+
+test('run: a compare or sheet that cannot be drawn is said, and the pictures taken are still the result', async () => {
+  const shooters = { create() { const s = fx.fakeShooter(); s.draw = async () => { throw Object.assign(new Error('no drawing here\nmore'), { code: 'capture-failed' }); }; return s; } };
+  const { targets } = engine.resolveInputs([w('b8.html', fx.page())]);
+  const other = engine.resolveInputs([w('b8o.html', fx.page())]).targets;
+  const out = path.join(dir, 'br8');
+  const r = await engine.run(targets, { sizes: ['phone'], browsers: ['webkit'], compare: other, slider: true, folder: out, shooters });
+  assert.equal(r.shots.length, 2);
+  assert.deepEqual(r.composites.map((c) => c.kind), ['slider']);
+  assert.deepEqual(r.warnings.map((x) => x.id), ['compare-not-made', 'sheet-not-made']);
+  assert.match(r.warnings[1].message, /contact sheet could not be made \(no drawing here\)/);
+  assert.equal(fs.readdirSync(out).length, 3);
 });
 
 test('run: failures carry the browser, shooters are closed after a failure and after a stop', async () => {

@@ -294,3 +294,16 @@ test('a browser that will not start ends the run with its plain line, and the pr
   assert.equal(r.status, 1, r.stderr);
   assert.match(r.stderr, /Firefox could not start/);
 });
+
+test('a sheet that cannot be drawn leaves the pictures, says so, and exits partly done', () => {
+  page('nd1.html'); page('nd2.html');
+  const stub = path.join(dir, 'stub-nodraw.cjs');
+  fs.writeFileSync(stub, `const fx = require(${JSON.stringify(path.join(__dirname, 'fixtures.cjs'))});
+require(${JSON.stringify(path.join(__dirname, '..', 'src', 'shooters.cjs'))}).create = () => Object.assign(fx.fakeShooter(), { draw: async () => { throw Object.assign(new Error('no drawing here'), { code: 'capture-failed' }); } });`);
+  const env = { ...process.env, NODE_OPTIONS: `--require=${stub}` };
+  const r = run(['nd1.html', 'nd2.html', '--browser', 'firefox', '--json', '-o', 'nd'], { env });
+  assert.equal(r.status, 3, r.stderr);
+  assert.equal(r.lines.filter((l) => l.action === 'shot').length, 2);
+  assert.deepEqual(r.lines.at(-1).warnings.map((w) => w.code), ['sheet-not-made']);
+  assert.equal(fs.readdirSync(path.join(dir, 'nd')).length, 2);
+});

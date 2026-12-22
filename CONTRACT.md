@@ -141,13 +141,13 @@ Pure calls (`plan.js`, loadable in the renderer; `src/plan.js` exports them all)
   composites: [{ kind: 'compare' | 'slider' | 'sheet', file, bytes, of: [files] }],
   failed:  [{ input, size, scheme, code, message }],
   skipped: [{ input, size, scheme, reason }],     // a compare pair whose other half failed
-  warnings: [{ id, message, input?, file? }]     // 'gave-up', 'truncated', 'blocked-requests', 'redirected', 'page-errors', 'failed-requests', 'mark-missed', 'state-not-used', 'state-not-set'
+  warnings: [{ id, message, input?, file? }]     // 'gave-up', 'truncated', 'blocked-requests', 'redirected', 'page-errors', 'failed-requests', 'mark-missed', 'state-not-used', 'state-not-set', 'compare-not-made', 'sheet-not-made'
   startedAt, tookMs
 }
 ```
 
 Ids: `gave-up` (it stopped waiting and took the shot), `truncated`, `blocked-requests`, `redirected`,
-`http-error`, `page-errors`, `failed-requests`, `mark-missed`, `state-not-used` (a session, or storage for another origin, was not used for the page to compare with), `state-not-set` (the page went to another origin, so storage and session storage were not set there).
+`http-error`, `page-errors`, `failed-requests`, `mark-missed`, `state-not-used` (a session, or storage for another origin, was not used for the page to compare with), `state-not-set` (the page went to another origin, so storage and session storage were not set there), `compare-not-made` and `sheet-not-made` (a side by side, a slider or a contact sheet could not be drawn or written; the pictures taken are kept and the exit is 3).
 
 What a shot says about the page it took:
 
@@ -276,7 +276,7 @@ Error codes: `usage`, `missing`, `unreadable`, `no-electron`, `load-failed`, `ht
 
 Exit codes: 0 every shot done (a shot that gave up waiting, or whose page errored, is still done, and says so); 1 nothing could be
 shot, or no Electron; 2 usage (a bad option, no input, a size that is wrong, `-o` that is a file, unequal
-`--compare`, a state file that does not fit); 3 partly done (some shots failed, others are written); 4 with
+`--compare`, a state file that does not fit); 3 partly done (some shots failed, or a side by side or contact sheet could not be made, and the others are written); 4 with
 `--strict` only: every shot was taken, but one has page errors or failed requests; 129, 130, 143 stopped by hang-up, Ctrl-C,
 terminate (no part file left).
 

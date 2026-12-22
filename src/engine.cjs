@@ -306,6 +306,15 @@ async function run(targets, options = {}) {
   const check = () => { if (ctl && ctl.cancelled) throw stopped(); };
 
   const taken = new Map(); // planned file -> { shot, png }
+  // The sheet and the side by side are drawn by a browser the run took pictures in (a handed-in Chromium
+  // costs nothing, so it draws when there is one). A Firefox or WebKit run must not need Chromium.
+  const drawer = () => getShooter(options.shooter ? 'chromium' : (result.shots.find((s) => s.browser === 'chromium') || result.shots[0]).browser);
+  // A picture made from the others that cannot be drawn or written is said, and the run goes on:
+  // the pictures already taken are the result.
+  const notMade = (err, id, said, input) => {
+    if (err.cancelled || (ctl && ctl.cancelled)) throw stopped();
+    result.warnings.push({ id, message: said(plan.shownText(String(err.message).split('\n')[0])), ...(input ? { input } : {}) });
+  };
   try {
     let index = 0;
     for (const p of planned.shots) {
@@ -384,15 +393,24 @@ async function run(targets, options = {}) {
       const labels = custom.custom ? custom.labels : [say().t('Before'), say().t('After')];
       const notes = [pageNote(pair.before.target), pageNote(pair.after.target)];
       const scheme = plan.setScheme([b.entry.scheme, a.entry.scheme]);
-      const side = await composeCompare({ before: b.png, after: a.png, labels, notes, scheme }, { shooter: getShooter('chromium') });
-      check();
-      const file = writeNew(abs, pair.compare, side.png);
-      result.composites.push({ kind: 'compare', file, bytes: side.png.length, of: [b.entry.file, a.entry.file] });
+      try {
+        const side = await composeCompare({ before: b.png, after: a.png, labels, notes, scheme }, { shooter: drawer() });
+        check();
+        const file = writeNew(abs, pair.compare, side.png);
+        result.composites.push({ kind: 'compare', file, bytes: side.png.length, of: [b.entry.file, a.entry.file] });
+      } catch (err) {
+        notMade(err, 'compare-not-made', (why) => say().t('The side by side picture of {input} could not be made ({why}).', { input: plan.shownText(pair.before.input), why }), pair.before.input);
+      }
       done++;
       if (pair.slider) {
-        const sl = await composeCompare({ before: b.png, after: a.png, labels, scheme, mode: 'slider', title: `${b.entry.name} ${b.entry.size} ${b.entry.scheme}` });
-        const f2 = writeNew(abs, pair.slider, Buffer.from(sl.html));
-        result.composites.push({ kind: 'slider', file: f2, bytes: Buffer.byteLength(sl.html), of: [b.entry.file, a.entry.file] });
+        // The slider is a page written here: no browser draws it.
+        try {
+          const sl = await composeCompare({ before: b.png, after: a.png, labels, scheme, mode: 'slider', title: `${b.entry.name} ${b.entry.size} ${b.entry.scheme}` });
+          const f2 = writeNew(abs, pair.slider, Buffer.from(sl.html));
+          result.composites.push({ kind: 'slider', file: f2, bytes: Buffer.byteLength(sl.html), of: [b.entry.file, a.entry.file] });
+        } catch (err) {
+          notMade(err, 'compare-not-made', (why) => say().t('The slider of {input} could not be made ({why}).', { input: plan.shownText(pair.before.input), why }), pair.before.input);
+        }
         done++;
       }
     }
@@ -401,13 +419,17 @@ async function run(targets, options = {}) {
       check();
       progress('compose', 'contact-sheet', done);
       const cells = result.shots.map((s) => ({ file: path.join(abs, s.file), label: `${s.name} ${s.size} ${s.scheme}${s.full ? ' full' : ''}${planned.browsers.length > 1 ? ` ${(plan.BROWSERS.find((b) => b.id === s.browser) || { label: s.browser }).label}` : ''}` }));
-      const { sheets } = await contactSheet(cells, { shooter: getShooter('chromium'), columns: options.columns || 4, title: 'Just Shots', scheme: plan.setScheme(result.shots.map((s) => s.scheme)) });
-      for (let i = 0; i < sheets.length; i++) {
-        check();
-        const want = sheets.length === 1 ? 'contact-sheet.png' : `contact-sheet-${i + 1}.png`;
-        const file = writeNew(abs, want, sheets[i].png);
-        result.composites.push({ kind: 'sheet', file, bytes: sheets[i].png.length, of: cells.slice(i * SHEET_SIZE, (i + 1) * SHEET_SIZE).map((c) => path.basename(c.file)) });
-        done++;
+      try {
+        const { sheets } = await contactSheet(cells, { shooter: drawer(), columns: options.columns || 4, title: 'Just Shots', scheme: plan.setScheme(result.shots.map((s) => s.scheme)) });
+        for (let i = 0; i < sheets.length; i++) {
+          check();
+          const want = sheets.length === 1 ? 'contact-sheet.png' : `contact-sheet-${i + 1}.png`;
+          const file = writeNew(abs, want, sheets[i].png);
+          result.composites.push({ kind: 'sheet', file, bytes: sheets[i].png.length, of: cells.slice(i * SHEET_SIZE, (i + 1) * SHEET_SIZE).map((c) => path.basename(c.file)) });
+          done++;
+        }
+      } catch (err) {
+        notMade(err, 'sheet-not-made', (why) => say().t('The contact sheet could not be made ({why}).', { why }));
       }
     }
   } finally {

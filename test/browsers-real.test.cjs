@@ -153,3 +153,21 @@ for (const browser of on ? list.slice(0, 1) : []) {
     assert.equal(r.settled.state, 'settled', JSON.stringify(r.settled));
   });
 }
+
+for (const browser of on ? list : []) {
+  test(`${browser}: draws the side by side and the contact sheet of its own run`, { timeout: 600000 }, async () => {
+    const engine = require('../src/engine.cjs');
+    const a = path.join(dir, `${browser}-a.html`); const b = path.join(dir, `${browser}-b.html`);
+    fs.writeFileSync(a, fx.page()); fs.writeFileSync(b, fx.page());
+    const out = path.join(dir, `${browser}-out`);
+    const r = await engine.run(engine.resolveInputs([a]).targets, { compare: engine.resolveInputs([b]).targets, sizes: ['phone', 'desktop'], browsers: [browser], folder: out });
+    assert.deepEqual(r.warnings.filter((w) => /not-made/.test(w.id)), []);
+    assert.deepEqual(r.composites.map((c) => c.kind), ['compare', 'compare', 'sheet']);
+    for (const c of r.composites) {
+      const size = readPngSize(fs.readFileSync(path.join(out, c.file)));
+      assert.ok(size.width > 390 && size.height > 300, `${c.file} ${size.width}x${size.height}`);
+    }
+    const phone = readPngSize(fs.readFileSync(path.join(out, r.composites[0].file)));
+    assert.deepEqual(phone, { width: 1170 * 2 + 24, height: 2532 + 36 }, 'the side by side is drawn at picture size');
+  });
+}

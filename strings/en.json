@@ -81,7 +81,7 @@
   },
   "{browser} could not be found at {path}.": {
     "where": [
-      "src/shoot-playwright.cjs:130"
+      "src/shoot-playwright.cjs:131"
     ],
     "context": [
       "if (!fs.existsSync(named)) throw fail('no-browser', say().t('{browser} could not be found at {path}.', { browser: browsers.NAMES[browser], path: plan.shownText(named) }));"
@@ -89,7 +89,7 @@
   },
   "{browser} could not start ({why}). Its system libraries may be missing.": {
     "where": [
-      "src/shoot-playwright.cjs:153"
+      "src/shoot-playwright.cjs:154"
     ],
     "context": [
       "throw fail('capture-failed', say().t('{browser} could not start ({why}). Its system libraries may be missing.', { browser: browsers.NAMES[browser], why: plan.shownText(why).slice(0, 200) }));"
@@ -137,7 +137,7 @@
   },
   "{input} does not scroll, so the picture is the first screen.": {
     "where": [
-      "src/engine.cjs:364"
+      "src/engine.cjs:373"
     ],
     "context": [
       "if (scroll > 0 && shot.scrolledTo && !(shot.scrolledTo.max > 0)) warn('no-scroll', say().t('{input} does not scroll, so the picture is the first screen.', { input: plan.shownText(p.input) }));"
@@ -169,7 +169,7 @@
   },
   "{input} showed its {shown} theme although {asked} was asked for (the page keeps its own theme), so the file is named {shown}.": {
     "where": [
-      "src/engine.cjs:363"
+      "src/engine.cjs:372"
     ],
     "context": [
       "if (shownScheme !== p.scheme) warn('theme-differs', say().t('{input} showed its {shown} theme although {asked} was asked for (the page keeps its own theme), so the file is named {shown}.', { input: plan.shownText(p.input"
@@ -177,7 +177,7 @@
   },
   "{input} went on to {url}.": {
     "where": [
-      "src/engine.cjs:367"
+      "src/engine.cjs:376"
     ],
     "context": [
       "if (p.target.url && shot.finalUrl && !sameAddress(shot.finalUrl, p.target.url)) warn('redirected', say().t('{input} went on to {url}.', { input: plan.shownText(p.input), url: shot.finalUrl }));"
@@ -185,7 +185,7 @@
   },
   "{input} went to another address, so the saved state and the session storage were not set there.": {
     "where": [
-      "src/engine.cjs:366"
+      "src/engine.cjs:375"
     ],
     "context": [
       "if (shot.stateSkipped) warn('state-not-set', say().t('{input} went to another address, so the saved state and the session storage were not set there.', { input: plan.shownText(p.input) }));"
@@ -225,7 +225,7 @@
   },
   "{n} error came from the page {input}. The first: {message}|{n} errors came from the page {input}. The first: {message}": {
     "where": [
-      "src/engine.cjs:358"
+      "src/engine.cjs:367"
     ],
     "context": [
       "if (entry.pageErrors.length) warn('page-errors', say().tn(entry.pageErrors.length, '{n} error came from the page {input}. The first: {message}', '{n} errors came from the page {input}. The first: {message}', { input: pla"
@@ -301,7 +301,7 @@
   },
   "{n} request made by {input} failed or answered an error. The first: {url} ({why}).|{n} requests made by {input} failed or answered an error. The first: {url} ({why}).": {
     "where": [
-      "src/engine.cjs:361"
+      "src/engine.cjs:370"
     ],
     "context": [
       "warn('failed-requests', say().tn(entry.requests.failed.length, '{n} request made by {input} failed or answered an error. The first: {url} ({why}).', '{n} requests made by {input} failed or answered an error. The first: {"
@@ -309,7 +309,7 @@
   },
   "{n} request was not loaded for {input}: {reason}.|{n} requests were not loaded for {input}: {reason}.": {
     "where": [
-      "src/engine.cjs:357"
+      "src/engine.cjs:366"
     ],
     "context": [
       "if (shot.requests.blocked.length) warn('blocked-requests', say().tn(shot.requests.blocked.length, '{n} request was not loaded for {input}: {reason}.', '{n} requests were not loaded for {input}: {reason}.', { input: plan."
@@ -400,7 +400,7 @@
   "{selector} is not a CSS selector this page can use.": {
     "where": [
       "src/shoot-electron.cjs:417",
-      "src/shoot-playwright.cjs:461"
+      "src/shoot-playwright.cjs:462"
     ],
     "context": [
       "if (!box || box.bad) throw fail('bad-selector', say().t('{selector} is not a CSS selector this page can use.', { selector: shownSelector }));",
@@ -410,7 +410,7 @@
   "{selector} matches something with no size, so there is nothing to shoot. It may be hidden.": {
     "where": [
       "src/shoot-electron.cjs:419",
-      "src/shoot-playwright.cjs:463"
+      "src/shoot-playwright.cjs:464"
     ],
     "context": [
       "if (!(box.width >= 1 && box.height >= 1)) throw fail('no-match', say().t('{selector} matches something with no size, so there is nothing to shoot. It may be hidden.', { selector: shownSelector }));",
@@ -683,7 +683,7 @@
   },
   "After": {
     "where": [
-      "src/engine.cjs:384",
+      "src/engine.cjs:393",
       "src/renderer/app.js:1326",
       "src/renderer/app.js:1339",
       "src/renderer/index.html:123"
@@ -768,8 +768,8 @@
   },
   "Before": {
     "where": [
-      "src/engine.cjs:384",
-      "src/main.cjs:506",
+      "src/engine.cjs:393",
+      "src/main.cjs:507",
       "src/renderer/app.js:1329",
       "src/renderer/app.js:1339",
       "src/renderer/index.html:122"
@@ -848,8 +848,8 @@
   },
   "Choose a page or type an address first.": {
     "where": [
-      "src/main.cjs:423",
-      "src/main.cjs:545"
+      "src/main.cjs:424",
+      "src/main.cjs:546"
     ],
     "context": [
       "if (!pending.main) return { ok: false, code: 'usage', message: words.t('Choose a page or type an address first.') };",
@@ -953,7 +953,7 @@
   "Cookie {n} in the session file could not be set for that page.": {
     "where": [
       "src/shoot-electron.cjs:285",
-      "src/shoot-playwright.cjs:322"
+      "src/shoot-playwright.cjs:323"
     ],
     "context": [
       "if (!ok) throw fail('session-failed', say().t('Cookie {n} in the session file could not be set for that page.', { n: i + 1 }));",
@@ -963,8 +963,8 @@
   "could not be checked": {
     "where": [
       "src/shoot-electron.cjs:179",
-      "src/shoot-playwright.cjs:272",
-      "src/shoot-playwright.cjs:291"
+      "src/shoot-playwright.cjs:273",
+      "src/shoot-playwright.cjs:292"
     ],
     "context": [
       "verdict = { allow: false, reason: say().t('could not be checked') };",
@@ -982,7 +982,7 @@
   },
   "dark": {
     "where": [
-      "src/engine.cjs:363",
+      "src/engine.cjs:372",
       "src/renderer/app.js:900",
       "src/renderer/app.js:943"
     ],
@@ -1026,7 +1026,7 @@
   },
   "Every file": {
     "where": [
-      "src/main.cjs:673"
+      "src/main.cjs:674"
     ],
     "context": [
       "{ name: words.t('Every file'), extensions: ['*'] },"
@@ -1186,7 +1186,7 @@
   },
   "It stopped waiting for {input} ({reason}) and took the shot anyway.": {
     "where": [
-      "src/engine.cjs:355"
+      "src/engine.cjs:364"
     ],
     "context": [
       "if (shot.settled.state === 'gave-up') warn('gave-up', say().t('It stopped waiting for {input} ({reason}) and took the shot anyway.', { input: plan.shownText(p.input), reason: shot.settled.reason }));"
@@ -1202,7 +1202,7 @@
   },
   "light": {
     "where": [
-      "src/engine.cjs:363",
+      "src/engine.cjs:372",
       "src/renderer/app.js:900",
       "src/renderer/app.js:943"
     ],
@@ -1303,7 +1303,7 @@
   "Nothing came back from that address in {n} second.|Nothing came back from that address in {n} seconds.": {
     "where": [
       "src/shoot-electron.cjs:300",
-      "src/shoot-playwright.cjs:368"
+      "src/shoot-playwright.cjs:369"
     ],
     "context": [
       "throw fail('load-failed', say().tn(Math.round(waitMs / 1000), 'Nothing came back from that address in {n} second.', 'Nothing came back from that address in {n} seconds.'));",
@@ -1345,7 +1345,7 @@
   "Nothing on this page matches {selector}.": {
     "where": [
       "src/shoot-electron.cjs:418",
-      "src/shoot-playwright.cjs:462"
+      "src/shoot-playwright.cjs:463"
     ],
     "context": [
       "if (box.none) throw fail('no-match', say().t('Nothing on this page matches {selector}.', { selector: shownSelector }));",
@@ -1354,7 +1354,7 @@
   },
   "Nothing visible on {input} matches the place for the label, so it was put in the corner.": {
     "where": [
-      "src/engine.cjs:365"
+      "src/engine.cjs:374"
     ],
     "context": [
       "if (shot.markMissed) warn('mark-missed', say().t('Nothing visible on {input} matches the place for the label, so it was put in the corner.', { input: plan.shownText(p.input) }));"
@@ -1394,14 +1394,6 @@
       "<label class=\"sh-check\"><input type=\"radio\" name=\"where\" value=\"part\"> <span data-t>One part of the page</span></label>"
     ]
   },
-  "Only Chromium draws the sheets and comparisons.": {
-    "where": [
-      "src/shoot-playwright.cjs:527"
-    ],
-    "context": [
-      "throw fail('capture-failed', say().t('Only Chromium draws the sheets and comparisons.'));"
-    ]
-  },
   "Only http and https addresses and local HTML files can be shot, not {scheme}.": {
     "where": [
       "src/engine.cjs:51"
@@ -1412,7 +1404,7 @@
   },
   "Only http and https addresses can be shot. To shoot a page on this computer, drop it on the window or choose it.": {
     "where": [
-      "src/main.cjs:283"
+      "src/main.cjs:284"
     ],
     "context": [
       "? words.t('Only http and https addresses can be shot. To shoot a page on this computer, drop it on the window or choose it.')"
@@ -1429,7 +1421,7 @@
   "outside the page's folder": {
     "where": [
       "src/plan.js:433",
-      "src/shoot-playwright.cjs:184"
+      "src/shoot-playwright.cjs:185"
     ],
     "context": [
       "return { allow: false, reason: planWords.t(\"outside the page's folder\") };",
@@ -1598,9 +1590,9 @@
   },
   "Something is already being shot.": {
     "where": [
-      "src/main.cjs:422",
-      "src/main.cjs:482",
-      "src/main.cjs:544"
+      "src/main.cjs:423",
+      "src/main.cjs:483",
+      "src/main.cjs:545"
     ],
     "context": [
       "if (ctl) return { ok: false, code: 'usage', message: words.t('Something is already being shot.') };",
@@ -1666,7 +1658,7 @@
   },
   "Take some pictures first.": {
     "where": [
-      "src/main.cjs:483"
+      "src/main.cjs:484"
     ],
     "context": [
       "if (!lastRun || !pending.main) return { ok: false, code: 'usage', message: words.t('Take some pictures first.') };"
@@ -1706,7 +1698,7 @@
   },
   "That address is too long.": {
     "where": [
-      "src/main.cjs:275"
+      "src/main.cjs:276"
     ],
     "context": [
       "if (line.length > 2048) { errors.push({ input: line.slice(0, 60) + '…', code: 'usage', message: words.t('That address is too long.') }); continue; }"
@@ -1715,8 +1707,8 @@
   "That address was not loaded: {reason}.": {
     "where": [
       "src/shoot-electron.cjs:294",
-      "src/shoot-playwright.cjs:184",
-      "src/shoot-playwright.cjs:362"
+      "src/shoot-playwright.cjs:185",
+      "src/shoot-playwright.cjs:363"
     ],
     "context": [
       "if (mainBlocked) throw fail('blocked', say().t('That address was not loaded: {reason}.', { reason: mainBlocked }));",
@@ -1736,7 +1728,7 @@
   },
   "That does not look like a web address. To shoot a page on this computer, drop it on the window or choose it.": {
     "where": [
-      "src/main.cjs:284"
+      "src/main.cjs:285"
     ],
     "context": [
       ": words.t('That does not look like a web address. To shoot a page on this computer, drop it on the window or choose it.'),"
@@ -1746,9 +1738,9 @@
     "where": [
       "src/shoot-electron.cjs:142",
       "src/shoot-electron.cjs:580",
-      "src/shoot-playwright.cjs:98",
-      "src/shoot-playwright.cjs:181",
-      "src/shoot-playwright.cjs:183"
+      "src/shoot-playwright.cjs:99",
+      "src/shoot-playwright.cjs:182",
+      "src/shoot-playwright.cjs:184"
     ],
     "context": [
       "} catch (e) { throw fail('load-failed', say().t('That file could not be found.')); }",
@@ -1766,7 +1758,7 @@
   },
   "That is more than {max} pages, so only the first {max} are kept.": {
     "where": [
-      "src/main.cjs:336"
+      "src/main.cjs:337"
     ],
     "context": [
       "errors.push({ input: '', code: 'usage', message: words.t('That is more than {max} pages, so only the first {max} are kept.', { max: TARGET_CAP }) });"
@@ -1782,7 +1774,7 @@
   },
   "That is not a place on the page.": {
     "where": [
-      "src/main.cjs:556"
+      "src/main.cjs:557"
     ],
     "context": [
       "if (kind === 'point' && !(finite(r.x, 100000) && finite(r.y, 100000))) return { ok: false, code: 'usage', message: words.t('That is not a place on the page.') };"
@@ -1790,7 +1782,7 @@
   },
   "That is not something the page can be asked.": {
     "where": [
-      "src/main.cjs:547"
+      "src/main.cjs:548"
     ],
     "context": [
       "if (!['preview', 'point', 'selector'].includes(kind)) return { ok: false, code: 'usage', message: words.t('That is not something the page can be asked.') };"
@@ -1814,7 +1806,7 @@
   },
   "That selector is too long.": {
     "where": [
-      "src/main.cjs:378"
+      "src/main.cjs:379"
     ],
     "context": [
       "if (text.length > CSS_MAX) { const e = new Error(words.t('That selector is too long.')); e.code = 'usage'; throw e; }"
@@ -1824,12 +1816,21 @@
     "where": [
       "src/shoot-electron.cjs:129",
       "src/shoot-electron.cjs:490",
-      "src/shoot-playwright.cjs:168"
+      "src/shoot-playwright.cjs:169",
+      "src/shoot-playwright.cjs:530"
     ],
     "context": [
       "if (closed) throw fail('capture-failed', say().t('The browser is closed.'));",
       "if (closed) throw fail('capture-failed', say().t('The browser is closed.'));",
       "if (closed) throw fail('capture-failed', say().t('The browser is closed.'));"
+    ]
+  },
+  "The contact sheet could not be made ({why}).": {
+    "where": [
+      "src/engine.cjs:432"
+    ],
+    "context": [
+      "notMade(err, 'sheet-not-made', (why) => say().t('The contact sheet could not be made ({why}).', { why }));"
     ]
   },
   "The folder {folder} could not be made ({why}).": {
@@ -1842,7 +1843,7 @@
   },
   "The other half of the pair could not be shot.": {
     "where": [
-      "src/engine.cjs:376"
+      "src/engine.cjs:385"
     ],
     "context": [
       "result.skipped.push({ input: pair.before.input, size: pair.before.size.id, scheme: pair.before.scheme, browser: pair.before.browser, reason: say().t('The other half of the pair could not be shot.') });"
@@ -1869,8 +1870,8 @@
   "The page could not be loaded ({why}).": {
     "where": [
       "src/shoot-electron.cjs:581",
-      "src/shoot-playwright.cjs:99",
-      "src/shoot-playwright.cjs:364"
+      "src/shoot-playwright.cjs:100",
+      "src/shoot-playwright.cjs:365"
     ],
     "context": [
       "return say().t('The page could not be loaded ({why}).', { why: d || code });",
@@ -1920,16 +1921,18 @@
   },
   "The picture could not be drawn ({why}).": {
     "where": [
-      "src/shoot-electron.cjs:528"
+      "src/shoot-electron.cjs:528",
+      "src/shoot-playwright.cjs:553"
     ],
     "context": [
+      "throw fail('capture-failed', say().t('The picture could not be drawn ({why}).', { why: String(err && err.message).split('\\n')[0] }));",
       "throw fail('capture-failed', say().t('The picture could not be drawn ({why}).', { why: String(err && err.message).split('\\n')[0] }));"
     ]
   },
   "The picture could not be taken ({why}).": {
     "where": [
       "src/shoot-electron.cjs:478",
-      "src/shoot-playwright.cjs:516"
+      "src/shoot-playwright.cjs:517"
     ],
     "context": [
       "throw fail('capture-failed', say().t('The picture could not be taken ({why}).', { why: String(err && err.message).split('\\n')[0] }));",
@@ -1939,7 +1942,7 @@
   "The picture could not be taken.": {
     "where": [
       "src/shoot-electron.cjs:464",
-      "src/shoot-playwright.cjs:500"
+      "src/shoot-playwright.cjs:501"
     ],
     "context": [
       "if (!px) throw fail('capture-failed', say().t('The picture could not be taken.'));",
@@ -1988,10 +1991,26 @@
   },
   "The session or saved state was not used for {input}, the page to compare with.": {
     "where": [
-      "src/engine.cjs:321"
+      "src/engine.cjs:330"
     ],
     "context": [
       "result.warnings.push({ id: 'state-not-used', message: say().t('The session or saved state was not used for {input}, the page to compare with.', { input: plan.shownText(p.input) }), input: p.input });"
+    ]
+  },
+  "The side by side picture of {input} could not be made ({why}).": {
+    "where": [
+      "src/engine.cjs:402"
+    ],
+    "context": [
+      "notMade(err, 'compare-not-made', (why) => say().t('The side by side picture of {input} could not be made ({why}).', { input: plan.shownText(pair.before.input), why }), pair.before.input);"
+    ]
+  },
+  "The slider of {input} could not be made ({why}).": {
+    "where": [
+      "src/engine.cjs:412"
+    ],
+    "context": [
+      "notMade(err, 'compare-not-made', (why) => say().t('The slider of {input} could not be made ({why}).', { input: plan.shownText(pair.before.input), why }), pair.before.input);"
     ]
   },
   "The whole page": {
@@ -2004,7 +2023,7 @@
   },
   "The whole page of {input} is taller than can be shot, so it was cut at {height} pixels.": {
     "where": [
-      "src/engine.cjs:356"
+      "src/engine.cjs:365"
     ],
     "context": [
       "if (shot.truncated) warn('truncated', say().t('The whole page of {input} is taller than can be shot, so it was cut at {height} pixels.', { input: plan.shownText(p.input), height: plan.LIMITS.fullHeight }));"
@@ -2021,7 +2040,7 @@
   "There is no internet connection.": {
     "where": [
       "src/shoot-electron.cjs:579",
-      "src/shoot-playwright.cjs:97"
+      "src/shoot-playwright.cjs:98"
     ],
     "context": [
       "if (/INTERNET_DISCONNECTED/.test(d)) return say().t('There is no internet connection.');",
@@ -2081,7 +2100,7 @@
   "This page took too long to shoot.": {
     "where": [
       "src/shoot-electron.cjs:236",
-      "src/shoot-playwright.cjs:243"
+      "src/shoot-playwright.cjs:244"
     ],
     "context": [
       "hardTimer = setTimeout(() => reject(fail('capture-failed', say().t('This page took too long to shoot.'))), waitMs + HARD_EXTRA_MS);",
@@ -2106,7 +2125,7 @@
   },
   "To compare, the two lists must be the same length: {here} here and {other} to set beside them.": {
     "where": [
-      "src/main.cjs:432"
+      "src/main.cjs:433"
     ],
     "context": [
       "return { ok: false, code: 'usage', message: words.t('To compare, the two lists must be the same length: {here} here and {other} to set beside them.', { here: pending.main.targets.length, other: pending.compare.targets.le"
@@ -2138,7 +2157,7 @@
   },
   "Type a selector first.": {
     "where": [
-      "src/main.cjs:552"
+      "src/main.cjs:553"
     ],
     "context": [
       "if (kind === 'selector') { css = cssText(r.css); if (!css) throw Object.assign(new Error(words.t('Type a selector first.')), { code: 'usage' }); }"
@@ -2202,7 +2221,7 @@
   },
   "Web pages and lists": {
     "where": [
-      "src/main.cjs:672"
+      "src/main.cjs:673"
     ],
     "context": [
       "{ name: words.t('Web pages and lists'), extensions: ['html', 'htm', 'txt', 'list', 'urls'] },"

@@ -90,7 +90,8 @@ that answered 400 or more or never loaded) on every shot, and the `page-errors` 
 Say what they are. With `--strict` the run exits 4 when any shot has either, which a check script can rely on.
 
 Exit codes: 0 done; 1 nothing could be shot, or no browser; 2 usage; 3 partly
-done (some pages failed); 4 only with `--strict` (page errors or failed requests); 129, 130, 143 stopped by a
+done (some pages failed, or a side by side or contact sheet could not be
+made); 4 only with `--strict` (page errors or failed requests); 129, 130, 143 stopped by a
 signal.
 
 ## Report back

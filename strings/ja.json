@@ -217,7 +217,6 @@
   "on this computer": "このコンピュータ上",
   "One for each page above, in the same order. The pages above are the first side, on the left; these are the second, on the right, and the picture says which is which. Each pair comes out as two pictures and one with them side by side.": "上のページ1つにつき1つずつ、同じ順番で指定します。上のページが1つ目（左側）、こちらが2つ目（右側）になり、どちらがどちらかは画像に表示されます。各組からは、2枚の画像と、それらを横に並べた1枚の画像ができます。",
   "One part of the page": "ページの一部分",
-  "Only Chromium draws the sheets and comparisons.": "シートと比較画像を作成できるのはChromiumだけです。",
   "Only http and https addresses and local HTML files can be shot, not {scheme}.": "撮影できるのはhttpとhttpsのアドレス、ローカルのHTMLファイルだけです（{scheme}は不可）。",
   "Only http and https addresses can be shot. To shoot a page on this computer, drop it on the window or choose it.": "撮影できるのはhttpとhttpsのアドレスだけです。このコンピュータ上のページを撮影するには、ウィンドウにドロップするか選択してください。",
   "Only pages on this computer": "このコンピュータ上のページのみ",

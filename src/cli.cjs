@@ -383,7 +383,9 @@ async function main_(p) {
   }
   const flagged = result.shots.filter((s) => (s.pageErrors && s.pageErrors.length) || (s.requests.failed && s.requests.failed.length)).length;
   if (p.strict && flagged && !p.json) process.stderr.write(`strict: ${many(flagged, 'picture')} with page errors or failed requests.\n`);
-  const exit = !result.shots.length ? 1 : (result.failed.length || errors.length) ? 3 : (p.strict && flagged) ? 4 : 0;
+  // A side by side or a sheet that could not be drawn leaves the run partly done.
+  const undrawn = result.warnings.some((w) => w.id === 'compare-not-made' || w.id === 'sheet-not-made');
+  const exit = !result.shots.length ? 1 : (result.failed.length || errors.length || undrawn) ? 3 : (p.strict && flagged) ? 4 : 0;
   return { exit, folder: result.folder, ...(p.strict ? { strict: { flagged } } : {}) };
 }
 

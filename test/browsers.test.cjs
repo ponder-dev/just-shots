@@ -225,10 +225,10 @@ test('shooters.create: chromium is the one handed in, the others load nothing un
   assert.throws(() => shooters.create('netscape'), (e) => e.code === 'usage');
 });
 
-test('only chromium draws', async () => {
-  const s = require('../src/shooters.cjs').create('firefox', {});
-  await assert.rejects(s.draw({ svg: '', width: 1, height: 1 }), (e) => e.code === 'capture-failed');
+test('a closed Firefox or WebKit shooter draws nothing and starts nothing', async () => {
+  const s = require('../src/shooters.cjs').create('firefox', { onFetch: () => assert.fail('nothing is fetched') });
   await s.close();
+  await assert.rejects(s.draw({ svg: '', width: 1, height: 1 }), (e) => e.code === 'capture-failed');
 });
 
 test('the window\'s plain scripts declare no top-level name twice (a repeat blanks the whole window)', () => {

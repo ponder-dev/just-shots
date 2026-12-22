@@ -253,7 +253,6 @@
   "on this computer": "neste computador",
   "One for each page above, in the same order. The pages above are the first side, on the left; these are the second, on the right, and the picture says which is which. Each pair comes out as two pictures and one with them side by side.": "Uma para cada página acima, na mesma ordem. As páginas acima são o primeiro lado, à esquerda; estas são o segundo, à direita, e a imagem indica qual é qual. Cada par gera duas imagens e mais uma com as duas lado a lado.",
   "One part of the page": "Uma parte da página",
-  "Only Chromium draws the sheets and comparisons.": "Só o Chromium gera as folhas e as comparações.",
   "Only http and https addresses and local HTML files can be shot, not {scheme}.": "Só endereços http e https e arquivos HTML locais podem ser capturados, não {scheme}.",
   "Only http and https addresses can be shot. To shoot a page on this computer, drop it on the window or choose it.": "Só endereços http e https podem ser capturados. Para capturar uma página deste computador, solte-a na janela ou escolha-a.",
   "Only pages on this computer": "Só páginas deste computador",
