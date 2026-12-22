@@ -2,7 +2,7 @@
 
 Pictures of a web page, or a list of pages, at phone, tablet and desktop sizes, light and dark, and before and after.
 
-Built with kit 1.4.2, the PonderDev kit.
+Built with kit 1.5.0, the PonderDev kit.
 
 <!-- app:begin (app part) -->
 ## The window

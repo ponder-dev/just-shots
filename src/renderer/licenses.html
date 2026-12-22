@@ -7,7 +7,7 @@
 </head>
 <body>
 <h1>Licences and credits</h1>
-<p>Built with the PonderDev kit 1.4.2, the parts every Just tool shares.</p>
+<p>Built with the PonderDev kit 1.5.0, the parts every Just tool shares.</p>
 <pre class="notices"># Third party notices
 
 This file records what Just Shots carries that somebody else wrote, under what
@@ -25,7 +25,7 @@ Just Shots vendors no binaries. Its one runtime dependency is playwright-core, a
 Node library with no dependencies of its own. There is no image library, no
 font and no model. By default the pictures are taken by the browser inside
 Electron itself, so the app needs nothing installed beside it. Only if you ask
-for Firefox or WebKit does it fetch them (see below). The one file that decodes or encodes pictures
+for Firefox or WebKit does it fetch them (see below). Installed from npm, the command line gets Electron once too, from Electron's own release page, checked against a pinned SHA-256 (`src/electron-pins.json`), into the user's cache folder. The one file that decodes or encodes pictures
 without it is `src/png.cjs`, which is our own.
 
 ## The network
