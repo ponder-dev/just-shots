@@ -19,8 +19,10 @@ tablet are drawn as touch devices with a mobile viewport.
     command -v justshots && justshots --version
 
 If not, the command line installs with `npm install -g @ponderdev/justshots`
-(Node 22 or newer), and needs the Just Shots app, or an Electron program named
-by `JUSTSHOTS_ELECTRON`, to take the pictures. Ask before installing anything.
+(Node 22 or newer). The first run that takes a picture fetches its browser
+(Electron, about 100 MB) once into the user's cache folder; `JUSTSHOTS_ELECTRON`
+may name the Just Shots app or an Electron program instead. Ask before
+installing anything.
 `justshots --help`, `--describe` and `--dry-run` only print, so they are safe.
 
 ## The one command

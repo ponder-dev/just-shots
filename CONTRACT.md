@@ -25,7 +25,7 @@ Two ways to reach it, both through a **shooter** (section 3):
 - the command line: `src/shooter-proc.cjs` starts Electron running `src/shoot-main.cjs` and talks to it in
   JSON messages: lines over its stdin and stdout, but over the child-process message channel on Windows,
   where Electron's stdin is closed at once (`JUSTSHOTS_TRANSPORT=ipc` or `stdin` forces either) (`scripts/electron.cjs` clears `ELECTRON_RUN_AS_NODE`). Electron is found through
-  `JUSTSHOTS_ELECTRON`, then the app's own `node_modules/electron`. None found: error `no-electron`, exit 1.
+  `JUSTSHOTS_ELECTRON` (an Electron program, or the installed app, which then runs its own shooter), then the checkout's `node_modules/electron`, then the copy the command line fetched earlier; with none of those, it fetches that copy once, at the first shot (`src/own-electron.cjs`, checked against `src/electron-pins.json`). `JUSTSHOTS_ELECTRON` set to nothing that is there, or a fetch that fails: error `no-electron`, exit 1.
 
 ## 2. The network rule
 

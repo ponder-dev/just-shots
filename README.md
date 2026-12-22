@@ -153,6 +153,7 @@ those, nothing else public. Pages run in a sandbox with no node access and a pri
 permission (camera, location, notifications and the rest) is refused. All of it is in
 `src/shoot-electron.cjs`, with the rule itself in `src/plan.js` (`requestVerdict`).
 
-The command line needs a browser to take the pictures: the Just Shots app's own, or an Electron program named
-by `JUSTSHOTS_ELECTRON`.
+The command line gets its own browser: the first time it takes a picture it fetches Electron once (about 100 MB),
+checks it, and keeps it in your cache folder. To use the installed Just Shots app or another Electron program
+instead, name it in `JUSTSHOTS_ELECTRON`.
 <!-- command-line:end -->
