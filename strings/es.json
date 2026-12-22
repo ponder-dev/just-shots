@@ -2,8 +2,8 @@
   "_about": {
     "language": "Spanish (neutral, for Spain and Latin America)",
     "machine": true,
-    "date": "2026-12-20",
-    "run": 118,
+    "date": "2026-12-22",
+    "run": 126,
     "glossary": 2,
     "note": "Machine translated, checked back by a second reading. Corrections welcome."
   },
@@ -323,6 +323,7 @@
   "That list is too big to be a list of pages.": "Esa lista es demasiado grande para ser una lista de páginas.",
   "That selector is too long.": "Ese selector es demasiado largo.",
   "The browser is closed.": "El navegador está cerrado.",
+  "The contact sheet could not be made ({why}).": "No se pudo crear la hoja de contactos ({why}).",
   "The folder {folder} could not be made ({why}).": "No se pudo crear la carpeta {folder} ({why}).",
   "The other half of the pair could not be shot.": "No se pudo capturar la otra mitad del par.",
   "The page answered with an error ({status}).": "La página respondió con un error ({status}).",
@@ -346,6 +347,8 @@
   "The pictures could not be taken.": "No se pudieron hacer las capturas.",
   "The screen, part way down": "La pantalla, más abajo en la página",
   "The session or saved state was not used for {input}, the page to compare with.": "No se usó la sesión ni el estado guardado para {input}, la página con la que comparar.",
+  "The side by side picture of {input} could not be made ({why}).": "No se pudo crear la imagen comparativa lado a lado de {input} ({why}).",
+  "The slider of {input} could not be made ({why}).": "No se pudo crear el deslizador comparativo de {input} ({why}).",
   "The whole page": "La página entera",
   "The whole page of {input} is taller than can be shot, so it was cut at {height} pixels.": "La página entera de {input} es más alta de lo que se puede capturar, así que se cortó a {height} píxeles.",
   "There is {n} page above.|There are {n} pages above.": {

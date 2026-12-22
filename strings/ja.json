@@ -2,8 +2,8 @@
   "_about": {
     "language": "Japanese",
     "machine": true,
-    "date": "2026-12-20",
-    "run": 118,
+    "date": "2026-12-22",
+    "run": 126,
     "glossary": 2,
     "note": "Machine translated, checked back by a second reading. Corrections welcome."
   },
@@ -277,6 +277,7 @@
   "That list is too big to be a list of pages.": "ページのリストとしては大きすぎるファイルです。",
   "That selector is too long.": "そのセレクターは長すぎます。",
   "The browser is closed.": "ブラウザが閉じています。",
+  "The contact sheet could not be made ({why}).": "コンタクトシートを作成できませんでした（{why}）。",
   "The folder {folder} could not be made ({why}).": "フォルダ{folder}を作成できませんでした（{why}）。",
   "The other half of the pair could not be shot.": "ペアのもう一方を撮影できませんでした。",
   "The page answered with an error ({status}).": "ページがエラーを返しました（{status}）。",
@@ -298,6 +299,8 @@
   "The pictures could not be taken.": "撮影できませんでした。",
   "The screen, part way down": "画面、ページの途中",
   "The session or saved state was not used for {input}, the page to compare with.": "セッションと保存した状態は、比較先のページ {input} には使われませんでした。",
+  "The side by side picture of {input} could not be made ({why}).": "{input}の並べて比較する画像を作成できませんでした（{why}）。",
+  "The slider of {input} could not be made ({why}).": "{input}の比較スライダーを作成できませんでした（{why}）。",
   "The whole page": "ページ全体",
   "The whole page of {input} is taller than can be shot, so it was cut at {height} pixels.": "{input}のページ全体が撮影できる高さを超えているため、{height}ピクセルで切り取りました。",
   "There is {n} page above.|There are {n} pages above.": {
