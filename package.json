@@ -1,7 +1,7 @@
 {
   "name": "justshots",
   "productName": "Just Shots",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Take pictures of a web page or a list of pages at phone, tablet and desktop sizes, light and dark, and compare two versions, on your own machine.",
   "author": {
     "name": "PonderDev",
