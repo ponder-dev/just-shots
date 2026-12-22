@@ -108,8 +108,8 @@ test('describe: the folder, the size to say, and a machine with no build', () =>
   const d = pb.describe({ browser: 'firefox', pins, platform: 'linux', arch: 'x64', osRelease: machine.osRelease, home: '/h', env: {} });
   assert.equal(d.root, path.join('/h', '.cache', 'justshots', `firefox-${pins.firefox.builds['ubuntu24.04-x64'].revision}`));
   assert.ok(d.sizeMB >= 50 && d.sizeMB < 400);
-  const m = pb.describe({ browser: 'webkit', pins, platform: 'darwin', arch: 'arm64', darwin: '25.0.0', home: '/Users/x' });
-  assert.equal(m.root, path.join('/Users/x', 'Library', 'Caches', 'justshots', `webkit-${pins.webkit.builds['mac26-arm64'].revision}`));
+  const m = pb.describe({ browser: 'webkit', pins, platform: 'darwin', arch: 'arm64', darwin: '25.0.0', home: path.join('/', 'Users', 'x') });
+  assert.equal(m.root, path.join(path.join('/', 'Users', 'x'), 'Library', 'Caches', 'justshots', `webkit-${pins.webkit.builds['mac26-arm64'].revision}`));
   assert.throws(() => pb.describe({ browser: 'webkit', pins, platform: 'linux', arch: 'x64', osRelease: 'ID=alpine\n', home: '/h' }), (e) => e.code === 'no-browser' && e.reason === 'unsupported' && /Chromium/.test(e.message));
   assert.throws(() => pb.describe({ browser: 'netscape', pins, platform: 'linux', arch: 'x64', osRelease: machine.osRelease }), (e) => e.reason === 'unsupported');
 });
