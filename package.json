@@ -36,7 +36,7 @@
     "icon:raster": "node scripts/electron.cjs scripts/icons.cjs",
     "icon:icns": "./scripts/make-icns.sh",
     "cli": "node src/cli.cjs",
-    "test": "node test/plan.test.cjs && node test/pick.test.cjs && node test/engine.test.cjs && node test/safety.test.cjs && node test/cli.test.cjs && node test/pagecheck.test.cjs && node test/pickpoint.test.cjs && node test/trial.test.cjs && node test/contract.test.cjs && node test/skill.test.cjs && node test/windows.test.cjs && node test/linux-launcher.test.cjs && node test/own-electron.test.cjs && node test/packaged-main.test.cjs && node test/browsers.test.cjs",
+    "test": "node test/plan.test.cjs && node test/pick.test.cjs && node test/engine.test.cjs && node test/safety.test.cjs && node test/cli.test.cjs && node test/pagecheck.test.cjs && node test/pickpoint.test.cjs && node test/trial.test.cjs && node test/contract.test.cjs && node test/skill.test.cjs && node test/windows.test.cjs && node test/linux-launcher.test.cjs && node test/own-electron.test.cjs && node test/packaged-main.test.cjs && node test/browsers.test.cjs && node test/workflow.test.cjs",
     "postinstall": "node scripts/link-skill.cjs",
     "dist:mac": "npm run icon && npm run licences && electron-builder --mac",
     "dist:win": "npm run licences && electron-builder --win",
