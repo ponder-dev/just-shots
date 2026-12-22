@@ -20,8 +20,9 @@
 
 // The command line may name this very app as its browser (JUSTSHOTS_ELECTRON pointing at the installed Just Shots).
 // It then starts the app with the shooter's own entry file as an argument: run that, not the window.
-const asked = process.env.JUSTSHOTS_TRANSPORT ? process.argv.slice(1).find((a) => /[\\/]shoot-main\.cjs$/.test(a)) : null;
-if (asked) { require(asked); return; }
+// The argument is only the asking: what runs is always the shooter shipped in this app, never a file from argv.
+const asked = !!process.env.JUSTSHOTS_TRANSPORT && process.argv.slice(1).some((a) => /[\\/]shoot-main\.cjs$/.test(a));
+if (asked) { require('./shoot-main.cjs'); return; }
 
 const { app, BrowserWindow, screen, ipcMain, dialog, shell, protocol, session } = require('electron');
 // Chromium's shared memory is a 64 MB disk in a container, too small for a tall picture: use the ordinary disk.
