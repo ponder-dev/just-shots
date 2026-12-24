@@ -20,13 +20,45 @@ const readline = require('node:readline');
 const TOOL = 'justshots';
 const pins = () => require('./electron-pins.json');
 
+// An Electron in node_modules is built for the system that ran npm install. A Linux container that mounts
+// a folder installed on a Mac finds the Mac one there, which cannot start: it is passed over.
+function runsHere(file, platform = process.platform) {
+  if (platform !== 'linux') return true;
+  let fd = null;
+  try {
+    fd = fs.openSync(file, 'r');
+    const head = Buffer.alloc(4);
+    fs.readSync(fd, head, 0, 4, 0);
+    // A Linux program, or a script that starts one.
+    return head.toString('latin1') === '\u007fELF' || head.toString('latin1', 0, 2) === '#!';
+  } catch (e) { return false; } finally { if (fd !== null) fs.closeSync(fd); }
+}
+
+function installedElectron() {
+  try {
+    const bin = require(path.join(__dirname, '..', 'node_modules', 'electron'));
+    return typeof bin === 'string' && fs.existsSync(bin) ? bin : null;
+  } catch (e) { return null; /* not installed here: an npm install leaves devDependencies out */ }
+}
+
+const FIREFOX_WAY = 'Use --browser firefox to take the pictures with Firefox instead.';
+const WRONG_SYSTEM = 'The Electron in node_modules here was installed for another system (in a Linux container that mounts a Mac folder, it is the Mac one), so it cannot run.';
+
+// What is said when the browser stopped before it was ever ready. On Linux that is a machine Chromium cannot
+// run on, and Firefox is the way that works there.
+function startFailure(code, stderr, platform = process.platform) {
+  // The system bus lines come from any container and say nothing about why it stopped.
+  const lines = String(stderr || '').trim().split('\n').filter((l) => l.trim() && !/dbus|Failed to connect to the bus/i.test(l));
+  const why = lines.length ? `: ${lines.pop().slice(0, 200)}` : '';
+  if (platform !== 'linux') return `The browser stopped (${code})${why}.`;
+  return `Chromium could not start on this Linux machine (${code})${why}. ${FIREFOX_WAY}`;
+}
+
 function findElectron() {
   const named = process.env.JUSTSHOTS_ELECTRON;
   if (named) return fs.existsSync(named) ? named : null;
-  try {
-    const bin = require(path.join(__dirname, '..', 'node_modules', 'electron'));
-    if (typeof bin === 'string' && fs.existsSync(bin)) return bin;
-  } catch (e) { /* not installed here: an npm install leaves devDependencies out */ }
+  const installed = installedElectron();
+  if (installed && runsHere(installed)) return installed;
   try { return require('./own-electron.cjs').findCached({ tool: TOOL, pins: pins() }); } catch (e) { return null; }
 }
 
@@ -36,7 +68,15 @@ async function obtainElectron({ onFetch = null } = {}) {
   if (found) return found;
   const named = process.env.JUSTSHOTS_ELECTRON;
   if (named) throw fail('no-electron', `JUSTSHOTS_ELECTRON is set to ${named}, and there is nothing there. Point it at an Electron program, or unset it.`);
-  return require('./own-electron.cjs').ensure({ tool: TOOL, product: 'Just Shots', pins: pins(), onFetch });
+  try {
+    return await require('./own-electron.cjs').ensure({ tool: TOOL, product: 'Just Shots', pins: pins(), onFetch });
+  } catch (e) {
+    if (process.platform === 'linux' && e && e.code === 'no-electron') {
+      const installed = installedElectron();
+      e.message = `${installed && !runsHere(installed) ? `${WRONG_SYSTEM} ` : ''}${e.message} ${FIREFOX_WAY}`;
+    }
+    throw e;
+  }
 }
 
 // How the command line and its browser talk. On the Mac and Linux, JSON lines over the browser's
@@ -52,6 +92,14 @@ function fail(code, message, extra = {}) {
   return Object.assign(new Error(message), { code }, extra);
 }
 
+// A container or a server has no screen, and often no system D-Bus either. Electron's own window system
+// then gives up before it starts ("platform failed to initialize"), so on Linux with no display it is
+// told to draw without one. With a display (a desktop, or xvfb) nothing changes.
+function displaylessSwitches(env = process.env, platform = process.platform) {
+  if (platform !== 'linux' || env.DISPLAY || env.WAYLAND_DISPLAY) return [];
+  return ['--headless', '--ozone-platform=headless', '--disable-gpu'];
+}
+
 function create({ version = '0' } = {}) {
   const electron = findElectron();
   if (!electron) throw fail('no-electron', 'There is no browser to take pictures with here. Run it again with a connection to get one, or set JUSTSHOTS_ELECTRON to an Electron program.');
@@ -60,7 +108,7 @@ function create({ version = '0' } = {}) {
   const env = { ...process.env, JUSTSHOTS_VERSION: version, JUSTSHOTS_TRANSPORT: transport };
   delete env.ELECTRON_RUN_AS_NODE;
   const args = [path.join(__dirname, 'shoot-main.cjs')];
-  if (process.platform === 'linux') args.unshift('--no-sandbox');
+  if (process.platform === 'linux') args.unshift('--no-sandbox', ...displaylessSwitches(env));
   const child = spawn(electron, args, { env, stdio: transport === 'ipc' ? ['pipe', 'pipe', 'pipe', 'ipc'] : ['pipe', 'pipe', 'pipe'] });
   let dead = null;
   let nextId = 1;
@@ -69,10 +117,11 @@ function create({ version = '0' } = {}) {
   let onReady;
   const ready = new Promise((resolve, reject) => { onReady = { resolve, reject }; });
   ready.catch(() => {});
-  child.stderr.on('data', (d) => { stderr = (stderr + d).slice(-2000); });
+  child.stderr.on('data', (d) => { stderr = (stderr + d).slice(-4000); });
+  let isReady = false;
   const onReply = (msg) => {
     if (!msg || typeof msg !== 'object') return;
-    if (msg.ready) { onReady.resolve(); return; }
+    if (msg.ready) { isReady = true; onReady.resolve(); return; }
     const w = waiting.get(msg.id);
     if (!w) return;
     waiting.delete(msg.id);
@@ -97,8 +146,13 @@ function create({ version = '0' } = {}) {
     for (const w of waiting.values()) w.reject(dead);
     waiting.clear();
   };
-  child.on('error', (e) => end(fail('capture-failed', `The browser could not start (${e.message}).`)));
-  child.on('exit', (code) => end(fail('capture-failed', `The browser stopped (${code})${stderr.trim() ? `: ${stderr.trim().split('\n').pop().slice(0, 200)}` : ''}.`)));
+  const linux = process.platform === 'linux';
+  child.on('error', (e) => end(fail('capture-failed', `The browser could not start (${e.message}).${linux ? ` ${FIREFOX_WAY}` : ''}`)));
+  child.on('exit', (code, signal) => {
+    if (!isReady) { end(fail('capture-failed', startFailure(code === null ? signal : code, stderr))); return; }
+    const last = stderr.trim().split('\n').filter((l) => !/dbus|Failed to connect to the bus/i.test(l)).pop();
+    end(fail('capture-failed', `The browser stopped (${code})${last ? `: ${last.slice(0, 200)}` : ''}.`));
+  });
 
   function ask(msg, ctl) {
     if (dead) return Promise.reject(dead);
@@ -153,4 +207,4 @@ function create({ version = '0' } = {}) {
   };
 }
 
-module.exports = { create, findElectron, obtainElectron, transportFor };
+module.exports = { create, findElectron, obtainElectron, transportFor, displaylessSwitches, runsHere, startFailure };

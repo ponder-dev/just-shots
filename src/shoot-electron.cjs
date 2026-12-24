@@ -22,6 +22,7 @@ const { pathToFileURL } = require('node:url');
 const plan = require('./plan.js');
 const { readPngSize } = require('./png.cjs');
 const pick = require('./pick.js');
+const steps = require('./steps.cjs');
 
 const SETTLE_QUIET_MS = 500;
 // The longest a shot may take beyond the wait the person allowed: the whole-page walk, the capture.
@@ -145,7 +146,15 @@ function create({ version = '0', electron = require('electron'), userAgent = nul
     }
     let pageHost = null;
     try { pageHost = new URL(url).hostname; } catch (e) { /* a local file has none */ }
-    const ctx = { page: { kind, dir }, offline: !!job.offline, allowLocal: !!job.allowLocal, allow: Array.isArray(job.allow) ? job.allow : [], pageHost };
+    let ctx = { page: { kind, dir }, offline: !!job.offline, allowLocal: !!job.allowLocal, allow: Array.isArray(job.allow) ? job.allow : [], pageHost };
+    // The login page is judged by its own address, as a page the person named; the rule goes back to the page's after.
+    const pageCtx = ctx;
+    let loginCtx = null;
+    if (job.login) {
+      let loginKind = plan.pageKind(job.login.url);
+      if (loginKind === 'public' && await hostIsPrivate(new URL(job.login.url))) loginKind = 'private';
+      loginCtx = { ...ctx, page: { kind: loginKind, dir: null }, pageHost: new URL(job.login.url).hostname };
+    }
 
     const ses = makeSession();
     const requests = { total: 0, hosts: new Set(), blocked: [], failed: [] };
@@ -233,7 +242,7 @@ function create({ version = '0', electron = require('electron'), userAgent = nul
     let hardTimer = null;
     const dead = new Promise((_, reject) => {
       if (ctl) { cancelHook = () => reject(fail('cancelled', say().t('Stopped.'), { cancelled: true })); ctl.on(cancelHook); }
-      hardTimer = setTimeout(() => reject(fail('capture-failed', say().t('This page took too long to shoot.'))), waitMs + HARD_EXTRA_MS);
+      hardTimer = setTimeout(() => reject(fail('capture-failed', say().t('This page took too long to shoot.'))), waitMs + HARD_EXTRA_MS + steps.extraTime(job, waitMs));
     });
     dead.catch(() => {});
     const guard = (p) => Promise.race([p, dead]);
@@ -258,7 +267,11 @@ function create({ version = '0', electron = require('electron'), userAgent = nul
       await guard(send('Runtime.enable'));
       await guard(send('Emulation.setDeviceMetricsOverride', { width: size.width, height: size.height, deviceScaleFactor: size.ratio, mobile: !!size.mobile, screenWidth: size.width, screenHeight: size.height }));
       await guard(send('Emulation.setEmulatedMedia', { media: '', features: [{ name: 'prefers-color-scheme', value: scheme }, { name: 'prefers-reduced-motion', value: 'reduce' }] }));
-      if (size.mobile) await guard(send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }));
+      // A window nobody sees sends no focus events. A page being typed into gets them, as it would from a
+      // person, so one that moves the cursor, or unlocks a field when it is entered, does so here too.
+      if (job.login || (job.steps && job.steps.length)) await guard(send('Emulation.setFocusEmulationEnabled', { enabled: true }));
+      const touch = !!(size.mobile || job.touch);
+      if (touch) await guard(send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }));
 
       // State the person supplied, set before the page's own scripts run. Values are never traced or reported.
       const storage = { ...((job.session && job.session.storage) || {}), ...(job.storage || {}) };
@@ -285,25 +298,52 @@ function create({ version = '0', electron = require('electron'), userAgent = nul
         if (!ok) throw fail('session-failed', say().t('Cookie {n} in the session file could not be set for that page.', { n: i + 1 }));
       }
 
-      // Load, but not for ever: past the wait it takes what is there.
-      let gaveUp = null;
-      const nav = wc.loadURL(url).catch(() => {});
-      const loadedBy = Date.now() + Math.min(LOAD_MS, waitMs);
-      while (!loaded && !mainFailure && !mainBlocked && Date.now() < loadedBy) await guard(sleep(25));
-      await Promise.race([nav, sleep(0)]);
-      if (mainBlocked) throw fail('blocked', say().t('That address was not loaded: {reason}.', { reason: mainBlocked }));
-      if (mainFailure) throw fail('load-failed', plainLoadError(mainFailure));
-      // An address that never answered at all has nothing to shoot: say so at the wait the person
-      // allowed, rather than sit on it. One that answered and never finished is shot as it is.
-      if (!loaded && !answered) {
-        try { wc.stop(); } catch (e) { /* closing */ }
-        throw fail('load-failed', say().tn(Math.round(waitMs / 1000), 'Nothing came back from that address in {n} second.', 'Nothing came back from that address in {n} seconds.'));
+      // Load, but not for ever: past the wait it takes what is there. Answers what it gave up on, if anything.
+      const go = async (to) => {
+        loaded = false; answered = false; mainStatus = null; mainFailure = null; mainBlocked = null;
+        const nav = wc.loadURL(to).catch(() => {});
+        const loadedBy = Date.now() + Math.min(LOAD_MS, waitMs);
+        while (!loaded && !mainFailure && !mainBlocked && Date.now() < loadedBy) await guard(sleep(25));
+        await Promise.race([nav, sleep(0)]);
+        refusedOrFailed();
+        // An address that never answered at all has nothing to shoot: say so at the wait the person
+        // allowed, rather than sit on it. One that answered and never finished is shot as it is.
+        if (!loaded && !answered) {
+          try { wc.stop(); } catch (e) { /* closing */ }
+          throw fail('load-failed', say().tn(Math.round(waitMs / 1000), 'Nothing came back from that address in {n} second.', 'Nothing came back from that address in {n} seconds.'));
+        }
+        let gave = null;
+        if (!loaded) { gave = 'load'; try { wc.stop(); } catch (e) { /* closing */ } }
+        answeredWell();
+        return gave;
+      };
+      const refusedOrFailed = () => {
+        if (mainBlocked) throw fail('blocked', say().t('That address was not loaded: {reason}.', { reason: mainBlocked }));
+        if (mainFailure) throw fail('load-failed', plainLoadError(mainFailure));
+      };
+      const answeredWell = () => {
+        if (mainStatus !== null && mainStatus >= 400) throw fail('http-status', say().t('The page answered {status}.', { status: mainStatus }), { status: mainStatus });
+      };
+      const driver = pageDriver({ send, guard, touch, quiet: () => !inflight.size && Date.now() - lastActivity >= SETTLE_QUIET_MS });
+
+      // The wait is the page's own: time spent signing in (and, below, on the steps) is added on to it.
+      let spent = 0;
+      if (job.login) {
+        const from = Date.now();
+        ctx = loginCtx;
+        await steps.signIn(driver, job.login, waitMs, { open: () => go(job.login.url), check: () => { refusedOrFailed(); answeredWell(); }, sameSite: sameStateSite });
+        ctx = pageCtx;
+        spent = Date.now() - from;
+        // What the login page complained of is not the page's, and could quote what was typed.
+        pageErrors.length = 0;
+        failures.list.length = 0;
       }
-      if (!loaded) { gaveUp = 'load'; try { wc.stop(); } catch (e) { /* closing */ } }
-      if (mainStatus !== null && mainStatus >= 400) throw fail('http-status', say().t('The page answered {status}.', { status: mainStatus }), { status: mainStatus });
+
+      let gaveUp = await go(url);
+      if (job.svg) await guard(send('Runtime.evaluate', { expression: steps.FIT_SVG }));
 
       // Fonts, then quiet.
-      const deadline = started + waitMs;
+      let deadline = started + spent + waitMs;
       if (!gaveUp) {
         const left = Math.max(200, deadline - Date.now());
         const fonts = await guard(Promise.race([
@@ -332,6 +372,16 @@ function create({ version = '0', electron = require('electron'), userAgent = nul
           await guard(sleep(100));
         }
         if (!ready) gaveUp = 'wait-for';
+      }
+
+      await steps.hide(driver, job.hide);
+      if (job.steps && job.steps.length) {
+        const from = Date.now();
+        await steps.runSteps(driver, job.steps, waitMs);
+        deadline += Date.now() - from;
+        refusedOrFailed();
+        answeredWell();
+        await steps.hide(driver, job.hide); // a step may have led to another page
       }
 
       // The window asking a question of the page instead of taking its picture (pointing at a part of it, or
@@ -458,12 +508,17 @@ function create({ version = '0', electron = require('electron'), userAgent = nul
         const v = seen && seen.result && seen.result.value;
         if (v === 'dark' || v === 'light') shown = v;
       } catch (e) { if (e && e.code) throw e; }
+      let topColor = null;
+      if (job.phoneFrame) {
+        const top = await guard(send('Runtime.evaluate', { expression: steps.TOP_COLOR, returnByValue: true }));
+        topColor = (top && top.result && top.result.value) || null;
+      }
       const shot = await guard(send('Page.captureScreenshot', params));
       const png = Buffer.from(shot.data, 'base64');
       const px = readPngSize(png);
       if (!px) throw fail('capture-failed', say().t('The picture could not be taken.'));
       return {
-        shown,
+        shown, topColor,
         png, pxWidth: px.width, pxHeight: px.height, cssWidth, cssHeight,
         status: mainStatus, finalUrl: plan.shownText(wc.getURL()), title: plan.shownText(wc.getTitle()),
         settled: { state: gaveUp ? 'gave-up' : 'settled', reason: gaveUp, waitedMs: Date.now() - started },
@@ -541,6 +596,50 @@ function create({ version = '0', electron = require('electron'), userAgent = nul
   }
 
   return { shoot, draw, close };
+}
+
+// What steps.cjs needs of a page, through the debugger: real input, so the page sees a person's click and typing.
+function pageDriver({ send, guard, touch, quiet }) {
+  const evaluate = async (expression) => {
+    const r = await guard(send('Runtime.evaluate', { expression, returnByValue: true }));
+    if (r && r.exceptionDetails) throw new Error('the page did not answer');
+    return r && r.result ? r.result.value : undefined;
+  };
+  const mouse = (type, x, y, more = {}) => guard(send('Input.dispatchMouseEvent', { type, x, y, ...more }));
+  const click = async ({ x, y }) => {
+    await mouse('mouseMoved', x, y);
+    await mouse('mousePressed', x, y, { button: 'left', buttons: 1, clickCount: 1 });
+    await mouse('mouseReleased', x, y, { button: 'left', clickCount: 1 });
+  };
+  return {
+    evaluate,
+    sleep: (ms) => guard(sleep(ms)),
+    click,
+    async tap(found) {
+      if (!touch) return click(found);
+      await guard(send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: found.x, y: found.y }] }));
+      await guard(send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }));
+    },
+    insertText: (text) => guard(send('Input.insertText', { text })),
+    async press(spec) {
+      const k = plan.parseKey(spec);
+      const base = { key: k.key, code: k.code, windowsVirtualKeyCode: k.keyCode, modifiers: k.modifiers };
+      await guard(send('Input.dispatchKeyEvent', { type: k.text ? 'keyDown' : 'rawKeyDown', ...base, ...(k.text ? { text: k.text } : {}) }));
+      await guard(send('Input.dispatchKeyEvent', { type: 'keyUp', ...base }));
+    },
+    moveAway: () => mouse('mouseMoved', -1, -1),
+    // A new page is waited for up to the wait; a page that only never stops asking for things, not so long.
+    async settle(ms) {
+      await guard(sleep(150));
+      const started = Date.now();
+      while (Date.now() - started < ms) {
+        let complete = false;
+        try { complete = (await evaluate('document.readyState')) === 'complete'; } catch (e) { if (e && e.code) throw e; }
+        if (complete && (quiet() || Date.now() - started > 5000)) return;
+        await guard(sleep(50));
+      }
+    },
+  };
 }
 
 // The files a page asked for that did not come: answered 400 or more, or never loaded. An answer is

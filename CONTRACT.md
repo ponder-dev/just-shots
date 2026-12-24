@@ -70,6 +70,7 @@ command line each give it the real one.
 
 A `job` is plain data (it crosses a process boundary):
 `{ id, target: { kind: 'url'|'file', url, file, root }, size: { id, width, height, ratio, mobile }, scheme: 'light'|'dark', full: bool, waitMs, delayMs, offline: bool, allowLocal: bool, selector, scroll, waitFor, storage, session, mark, inspect }`.
+A job may also carry `hide` (selectors), `steps` (`[{ do: 'click'|'tap'|'fill'|'press', selector, text, key }]`), `login` (`{ url, fields: [{ selector, value }], submit, waitFor }`, secret like `session`), `touch`, `phoneFrame` (the answer then has `topColor`; `size` is already shorter by the bar, which the engine draws with `draw`) and `svg` (fit the SVG document to the size). What is done to the page for these is `src/steps.cjs`, shared by both shooters. They add the codes `step-failed` and `login-failed`, and `no-match` and `bad-selector` apply to them too.
 The last seven are optional and null when not asked for: `selector` a CSS selector (shoot its first match's box); `scroll` a number 0 to 100, the share of how far the page scrolls to scroll to before a screen is shot (not with `full` or `selector`); `inspect` is the window's, not the command line's: `{ kind: 'preview' }` shoots as usual, `{ kind: 'point', x, y }` (page pixels) or `{ kind: 'selector', css }` return `{ inspect, cssWidth, cssHeight }` instead of a picture, where `inspect` is `{ selector, count, rect }` for a point (the short unique selector of the element there, how many things it matches, its box in page pixels), `{ count, rect }` or `{ bad: true }` for a selector, or `{ none: true }`; `waitFor` a JavaScript expression (shoot once it is true, up to `waitMs`); `storage` `{ key: 'value' }` set in `localStorage` before the page's scripts run; `session` `{ cookies: [{ name, value, domain?, path?, secure?, httpOnly?, sameSite?, expires? }], storage: { key: 'value' }, origins: [{ origin, storage }] }`, the cookies set for this shot's private session (a cookie with no `domain` is for the page's own address) and the storage as above (`origins` only where the page's origin matches); `mark` `{ text, at }`, a label drawn on the page, in its top left corner or at the first match of the selector `at` (which is then outlined). `storage` and `session` are secret: they cross to the browser in memory, are never traced, and are not in any result.
 
 ## 4. Engine calls (`require('./engine.cjs')`, all async unless noted)
@@ -147,7 +148,7 @@ Pure calls (`plan.js`, loadable in the renderer; `src/plan.js` exports them all)
 ```
 
 Ids: `gave-up` (it stopped waiting and took the shot), `truncated`, `blocked-requests`, `redirected`,
-`http-error`, `page-errors`, `failed-requests`, `mark-missed`, `state-not-used` (a session, or storage for another origin, was not used for the page to compare with), `state-not-set` (the page went to another origin, so storage and session storage were not set there), `compare-not-made` and `sheet-not-made` (a side by side, a slider or a contact sheet could not be drawn or written; the pictures taken are kept and the exit is 3).
+`http-error`, `page-errors`, `failed-requests`, `mark-missed`, `mark-not-drawn` (`--mark` on an SVG file), `state-not-used` (a session, or storage for another origin, was not used for the page to compare with), `state-not-set` (the page went to another origin, so storage and session storage were not set there), `compare-not-made` and `sheet-not-made` (a side by side, a slider or a contact sheet could not be drawn or written; the pictures taken are kept and the exit is 3).
 
 What a shot says about the page it took:
 
@@ -188,6 +189,7 @@ justshots <address|file|list>... [--sizes phone,tablet,desktop,1440x900@2] [--da
           [-o folder] [--compare <address|file|list> [--labels a,b]] [--slider] [--no-sheet] [--wait seconds] [--delay ms]
           [--offline] [--allow hosts] [--allow-local] [--root folder] [--folder-name shots|family]
           [--selector css] [--scroll percent] [--wait-for js] [--storage file.json] [--storage-light file.json] [--storage-dark file.json] [--session file.json] [--mark text [--mark-at css]]
+          [--hide css] [--click css] [--fill css=text] [--press key] [--steps file.json] [--login file.json] [--touch] [--reduced-motion] [--phone-frame]
           [--strict] [--dry-run] [--json] [--progress] [--quiet]
 justshots --describe | --help | --version
 ```
@@ -236,6 +238,13 @@ justshots --describe | --help | --version
   page with none has its canvas, which follows `color-scheme`), and the file name's scheme, the result's `scheme`
   and the contact sheet follow that. The theme asked for is the result's `asked`, and a `theme-differs` warning
   says when they differ. Otherwise the scheme is the one asked for.
+- `--hide`, `--click`, `--fill`, `--press`, `--steps`, `--login`, `--touch`, `--reduced-motion`, `--phone-frame`: what
+  is done before the shot (README). Steps keep the order written. Each result carries `hide`, `steps` (what was done
+  to which selector, never the text), `signedIn`, `touch`, `reducedMotion` (always true) and `phoneFrame`. The values
+  in a `--login` file are typed only while the page is still on the origin of its `url`, and are taken out of
+  anything reported, however they are encoded. A shot that signed in reports addresses up to the path: what
+  follows `?` or `#` is left off.
+- An `.svg` file is an input; with no `--sizes` it is shot at its own size.
 - `--session <file.json>`: sign in from a file, never from the command line. The file is
   `{ "cookies": [{ "name", "value", "domain", "path", "secure", "httpOnly", "sameSite", "expires" }], "storage": { "key": "value" } }`
   with each part optional (but one at least). `name` and `value` are text; `expires` is seconds since 1970 (or

@@ -43,6 +43,17 @@ function stopped() { return fail('cancelled', say().t('Stopped.'), { cancelled: 
 /* --- inputs ------------------------------------------------------------ */
 
 const HTML = /\.(x?html?)$/i;
+const SVG = /\.svg$/i;
+
+// An SVG file with its own size, read from the top of the file.
+function svgTarget(text, file) {
+  let head = '';
+  try {
+    const fd = fs.openSync(file, 'r');
+    try { const b = Buffer.alloc(64 * 1024); head = b.toString('utf8', 0, fs.readSync(fd, b, 0, b.length, 0)); } finally { fs.closeSync(fd); }
+  } catch (e) { /* the shot says what is wrong with it */ }
+  return { kind: 'file', input: text, url: null, file, svg: true, svgSize: plan.svgSize(head) };
+}
 
 function resolveOne(text, base, errors, source) {
   let kind = plan.classifyInput(text);
@@ -62,6 +73,7 @@ function resolveOne(text, base, errors, source) {
   try { st = fs.statSync(file); } catch (e) { errors.push({ input: text, code: 'missing', message: say().t('There is nothing at {file}.', { file: plan.shownText(file) }) }); return null; }
   if (st.isDirectory()) { errors.push({ input: text, code: 'usage', message: say().t('{input} is a folder. Name a page in it, or a list of pages.', { input: plan.shownText(text) }) }); return null; }
   if (HTML.test(file)) return { kind: 'file', input: text, url: null, file };
+  if (SVG.test(file)) return svgTarget(text, file);
   if (source === 'list') { errors.push({ input: text, code: 'usage', message: say().t('{input} is not a web page or an HTML file.', { input: plan.shownText(text) }) }); return null; }
   return { kind: 'list', input: text, file };
 }
@@ -76,7 +88,7 @@ function readList(file, errors) {
   if (text.includes('\u0000')) { errors.push({ input: file, code: 'usage', message: say().t('{name} is not a web page.', { name: plan.shownText(path.basename(file)) }) }); return []; }
   // A list has addresses or HTML files in it. Text with neither is some other file, not a list.
   const lines = plan.parseListLines(text);
-  if (lines.length && !lines.some((l) => { const k = plan.classifyInput(l.text); return k === 'url' || k === 'bare' || k === 'other-scheme' || HTML.test(l.text.split(/[?#]/)[0]) || (k === 'path' && /^file:/i.test(l.text)); })) {
+  if (lines.length && !lines.some((l) => { const k = plan.classifyInput(l.text); return k === 'url' || k === 'bare' || k === 'other-scheme' || HTML.test(l.text.split(/[?#]/)[0]) || SVG.test(l.text) || (k === 'path' && /^file:/i.test(l.text)); })) {
     errors.push({ input: file, code: 'usage', message: say().t('{name} is not a web page.', { name: plan.shownText(path.basename(file)) }) }); return [];
   }
   return parseList(text, { base: path.dirname(file), errors });
@@ -151,15 +163,27 @@ function writeNew(folder, file, data) {
   }
 }
 
+// Makes the folder. `made` is the outermost folder that was not there before, or null when all were.
 function ensureFolder(folder) {
+  let made = null;
   try {
     if (fs.existsSync(folder) && !fs.statSync(folder).isDirectory()) throw fail('usage', say().t('{folder} is a file, not a folder. Choose a folder to put the pictures in.', { folder: plan.shownText(folder) }));
-    fs.mkdirSync(folder, { recursive: true });
+    made = fs.mkdirSync(folder, { recursive: true }) || null;
   } catch (e) {
     if (e.code === 'usage') throw e;
     throw fail('export-failed', say().t('The folder {folder} could not be made ({why}).', { folder: plan.shownText(folder), why: e.code || e.message }));
   }
-  return fs.realpathSync(folder);
+  return { abs: fs.realpathSync(folder), made };
+}
+
+// Takes away the folders this run made that nothing was put in, from the innermost out.
+function removeEmpty(folder, made) {
+  if (!made) return;
+  const outer = path.resolve(made);
+  for (let at = path.resolve(folder); ; at = path.dirname(at)) {
+    try { fs.rmdirSync(at); } catch (e) { return; } // something is in it
+    if (at === outer || at === path.dirname(at)) return;
+  }
 }
 
 /* --- composites -------------------------------------------------------- */
@@ -257,6 +281,11 @@ async function run(targets, options = {}) {
   // Where on the page is one choice (plan.checkWhere); a scroll is checked before anything is loaded.
   const scroll = options.scroll === undefined || options.scroll === null ? null : plan.parseScroll(options.scroll);
   plan.checkWhere({ full: options.full, selector: options.selector, scroll });
+  const hide = plan.parseHide(options.hide);
+  const beforeSteps = options.steps || [];
+  const login = options.login || null;
+  if (options.phoneFrame && options.selector) throw fail('usage', say().t('--phone-frame and --selector do not go together: the picture of one part has no screen round it.'));
+  const secrets = login ? login.fields.map((f) => f.value) : [];
   const planned = plan.planShots(targets, { ...options, sizes, compare });
   const result = {
     schema: 'justshots.run/1', folder, shots: [], composites: [], failed: [], skipped: [], warnings: [], startedAt: new Date(t0).toISOString(), tookMs: 0,
@@ -296,8 +325,8 @@ async function run(targets, options = {}) {
     await closeAll();
     throw err;
   }
-  let abs;
-  try { abs = ensureFolder(folder); } catch (err) { await closeAll(); throw err; }
+  let abs; let madeFrom;
+  try { ({ abs, made: madeFrom } = ensureFolder(folder)); } catch (err) { await closeAll(); throw err; }
   result.folder = abs;
 
   const total = planned.shots.length + planned.compares.length * (options.slider ? 2 : 1) + (planned.sheet ? Math.ceil(planned.shots.length / SHEET_SIZE) : 0);
@@ -326,20 +355,35 @@ async function run(targets, options = {}) {
       const stateOrigin = originOf(p.target);
       const beforeOf = p.pair === 'after' ? planned.compares.find((c) => c.after === p) : null;
       const stateHere = !beforeOf || originOf(beforeOf.before.target) === stateOrigin;
-      if (beforeOf && (options.session || ((options.storage || options.storageBy) && !stateHere))) {
+      if (beforeOf && ((login && !stateHere) || options.session || ((options.storage || options.storageBy) && !stateHere))) {
         result.warnings.push({ id: 'state-not-used', message: say().t('The session or saved state was not used for {input}, the page to compare with.', { input: plan.shownText(p.input) }), input: p.input });
       }
+      const phoneFrame = !!options.phoneFrame && !p.target.svg && plan.framed(p.size);
+      // Under a status bar the page has that much less of the screen, as on a real phone.
+      const viewport = p.target.svg ? { ...p.size, mobile: false } : phoneFrame ? { ...p.size, height: p.size.height - plan.STATUS_BAR } : p.size;
+      const signIn = login && stateHere ? login : null;
       const job = {
-        id: `${index}`, target: { kind: p.target.kind, url: p.target.url, file: p.target.file }, size: p.size, scheme: p.scheme, full: p.full,
+        hide, steps: beforeSteps, login: signIn, touch: !!options.touch, phoneFrame, svg: !!p.target.svg,
+        id: `${index}`, target: { kind: p.target.kind, url: p.target.url, file: p.target.file }, size: viewport, scheme: p.scheme, full: p.full,
         waitMs: Math.round((options.waitMs || 15000)), delayMs: options.delayMs || 0, offline: !!options.offline, allowLocal: !!options.allowLocal, allow: options.allow || [], root: options.root || null,
-        browser: p.browser, selector: options.selector || null, scroll: scroll || 0, waitFor: options.waitFor || null, storage: stateHere ? storageFor(options, p.scheme) : null, session: p.pair === 'after' ? null : (options.session || null), stateOrigin, mark: options.mark || null,
+        browser: p.browser, selector: options.selector || null, scroll: scroll || 0, waitFor: options.waitFor || null, storage: stateHere ? storageFor(options, p.scheme) : null, session: p.pair === 'after' ? null : (options.session || null), stateOrigin, mark: p.target.svg ? null : (options.mark || null),
       };
       let shot;
+      let redirected = false;
       try {
         shot = await getShooter(p.browser).shoot(job, { ctl });
+        redirected = !!(p.target.url && shot.finalUrl && !sameAddress(shot.finalUrl, p.target.url));
+        if (secrets.length) { const { png, ...said } = shot; shot = { ...plan.scrubSecrets(signIn ? plan.withoutQueries(said) : said, secrets), png }; }
+        if (phoneFrame) {
+          const frame = plan.phoneFrameSvg({ width: shot.pxWidth, height: shot.pxHeight, ratio: p.size.ratio, color: shot.topColor || undefined });
+          // A whole page already at the height limit loses its last strip to the bar.
+          const height = Math.min(MAX_DRAW, frame.height);
+          const png = await getShooter(p.browser).draw({ svg: frame.svg, width: frame.width, height, assets: { page: shot.png } });
+          shot = { ...shot, png, pxHeight: height, truncated: shot.truncated || height < frame.height };
+        }
       } catch (err) {
         if (err.cancelled || (ctl && ctl.cancelled)) throw stopped();
-        result.failed.push({ input: p.input, size: p.size.id, scheme: p.scheme, browser: p.browser, code: err.code || 'capture-failed', message: plan.shownText(String(err.message).split('\n')[0]), ...(err.status ? { status: err.status } : {}) });
+        result.failed.push({ input: p.input, size: p.size.id, scheme: p.scheme, browser: p.browser, code: err.code || 'capture-failed', message: plan.scrubSecrets((signIn ? plan.pathsOnly : String)(plan.shownText(String(err.message).split('\n')[0])), secrets), ...(err.status ? { status: err.status } : {}) });
         done++;
         progress('capture', p.file, index);
         continue;
@@ -357,6 +401,7 @@ async function run(targets, options = {}) {
         pxWidth: shot.pxWidth, pxHeight: shot.pxHeight, bytes: shot.png.length,
         settled: shot.settled, truncated: !!shot.truncated, requests: { ...shot.requests, failed: (shot.requests && shot.requests.failed) || [] },
         pageErrors: shot.pageErrors || [], crop: shot.crop || null, scroll: scroll === null ? null : scroll, pair: p.pair,
+        hide, steps: plan.describeSteps(beforeSteps), signedIn: !!signIn, touch: !!(viewport.mobile || options.touch), reducedMotion: true, phoneFrame,
       };
       result.shots.push(entry);
       taken.set(p.file, { entry, png: shot.png });
@@ -371,9 +416,10 @@ async function run(targets, options = {}) {
       }
       if (shownScheme !== p.scheme) warn('theme-differs', say().t('{input} showed its {shown} theme although {asked} was asked for (the page keeps its own theme), so the file is named {shown}.', { input: plan.shownText(p.input), shown: shownScheme === 'dark' ? say().t('dark') : say().t('light'), asked: p.scheme === 'dark' ? say().t('dark') : say().t('light') }));
       if (scroll > 0 && shot.scrolledTo && !(shot.scrolledTo.max > 0)) warn('no-scroll', say().t('{input} does not scroll, so the picture is the first screen.', { input: plan.shownText(p.input) }));
+      if (options.mark && p.target.svg) warn('mark-not-drawn', say().t('A label cannot be drawn on an SVG file, so the picture of {input} has none.', { input: plan.shownText(p.input) }));
       if (shot.markMissed) warn('mark-missed', say().t('Nothing visible on {input} matches the place for the label, so it was put in the corner.', { input: plan.shownText(p.input) }));
       if (shot.stateSkipped) warn('state-not-set', say().t('{input} went to another address, so the saved state and the session storage were not set there.', { input: plan.shownText(p.input) }));
-      if (p.target.url && shot.finalUrl && !sameAddress(shot.finalUrl, p.target.url)) warn('redirected', say().t('{input} went on to {url}.', { input: plan.shownText(p.input), url: shot.finalUrl }));
+      if (redirected) warn('redirected', say().t('{input} went on to {url}.', { input: plan.shownText(p.input), url: shot.finalUrl }));
       done++;
       progress('capture', p.file, index);
     }
@@ -434,6 +480,8 @@ async function run(targets, options = {}) {
     }
   } finally {
     await closeAll();
+    // A run that failed leaves no empty folder behind; one that was stopped keeps what it had made.
+    if (!(ctl && ctl.cancelled)) removeEmpty(folder, madeFrom);
   }
   progress('write', '', planned.shots.length);
   result.tookMs = Date.now() - t0;

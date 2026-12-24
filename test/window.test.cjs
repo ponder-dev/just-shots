@@ -843,6 +843,17 @@ async function checkWhere(win) {
     // The answer the window sends is checked in main: two places at once is refused.
     const both = await js(`window.justshots.shoot({ sizes: ['desktop'], full: true, scroll: 50 })`);
     if (both.ok || !/--scroll and --full/.test(both.message)) problems.push('a scroll with the whole page should be refused: ' + JSON.stringify(both));
+    // Parts to hide and the touch box travel from their fields to the run.
+    await setValue('#hide', '.not-there');
+    await click('#touch');
+    n = await taken();
+    const hid = await js(`window.justshots.shoot({ sizes: ['desktop'], hide: ['h1'], touch: true })`);
+    if (!(hid.ok && hid.view.shots[0].touch === true && hid.view.shots[0].hide.join() === 'h1')) problems.push('hide and touch should reach the run: ' + JSON.stringify(hid).slice(0, 400));
+    const stored = await js(`JSON.stringify([document.getElementById('hide').value, document.getElementById('touch').checked])`);
+    if (stored !== '[".not-there",true]') problems.push('the hide and touch fields should keep what was set: ' + stored);
+    await setValue('#hide', '');
+    await click('#touch');
+
     const badAsk = await ask({ kind: 'run', code: 'alert(1)' });
     if (badAsk.ok) problems.push('main should refuse a question it does not know');
     const badPoint = await ask({ kind: 'point', x: 'a', y: -4 });

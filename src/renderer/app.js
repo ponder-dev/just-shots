@@ -38,6 +38,8 @@ const settings = Kit.store('justshots', {
   reach: 'screen',   // full | screen | part (an older build kept 'top', which is the screen at 0)
   scroll: 0,
   waitOn: false,
+  touch: false,
+  hide: '',
   wait: '15',
   offline: SW.OFFLINE,
   folderNaming: SW.FOLDER_NAMING,
@@ -426,7 +428,7 @@ function drawSaid(which, text) {
 }
 
 function askBase() {
-  return { size: picker.size || wanted()[0] || 'desktop', offline: offline.checked, waitSeconds: Number(wait.value) || 15 };
+  return { size: picker.size || wanted()[0] || 'desktop', offline: offline.checked, waitSeconds: Number(wait.value) || 15, touch: touchBox.checked, hide: hideAsked() };
 }
 
 function waitAsked() {
@@ -537,6 +539,14 @@ for (const [box, which] of [[partCss, 'part'], [waitCss, 'wait']]) {
   box.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); checkTyped(which); } });
 }
 drawWhere();
+
+const touchBox = el('touch');
+touchBox.checked = !!settings.get('touch');
+touchBox.addEventListener('change', () => { settings.set('touch', touchBox.checked); });
+const hideBox = el('hide');
+hideBox.value = String(settings.get('hide') || '');
+hideBox.addEventListener('input', () => { settings.set('hide', hideBox.value); });
+const hideAsked = () => hideBox.value.split('\n').map((line) => line.trim()).filter(Boolean);
 
 const offline = el('offline');
 offline.checked = !!settings.get('offline');
@@ -800,6 +810,8 @@ function request() {
     labels: compareOn.checked ? [el('label-a').value, el('label-b').value] : null,
     waitSeconds: Number(wait.value) || 15,
     offline: offline.checked,
+    touch: touchBox.checked,
+    hide: hideAsked(),
     folderNaming: familyName.checked ? 'family' : 'shots',
   };
 }
@@ -1347,16 +1359,16 @@ setView('setup');
 /* --- across a language switch -------------------------------------------- */
 
 /*
- * The choices in four tabs: a panel that scrolls hides whatever is under the fold, and a tab at
+ * The choices in tabs: a panel that scrolls hides whatever is under the fold, and a tab at
  * least shows there is more. One panel shows at a time and the main button stays in view under
  * them whichever is open. The open tab is carried across a language switch (keepForSwitch).
  */
-const SIDE_TABS = [['sizes', t('Sizes')], ['look', t('Look')], ['part', t('Part')], ['compare', t('Compare')], ['save', t('Save')]];
+const SIDE_TABS = [['sizes', t('Sizes')], ['look', t('Look')], ['part', t('Part')], ['compare', t('Compare')], ['page', t('Page')], ['save', t('Save')]];
 let sideTab = 'sizes';
 const sideTabs = Kit.tabs(el('side-tabs'), SIDE_TABS, {
   value: sideTab,
   onChange: (v) => { sideTab = v; },
-  panels: { sizes: el('panel-sizes'), look: el('panel-look'), part: el('panel-part'), compare: el('panel-compare'), save: el('panel-save') },
+  panels: { sizes: el('panel-sizes'), look: el('panel-look'), part: el('panel-part'), compare: el('panel-compare'), page: el('panel-page'), save: el('panel-save') },
 });
 function showTab(name) {
   sideTab = SIDE_TABS.some(([v]) => v === name) ? name : 'sizes';

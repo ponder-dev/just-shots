@@ -19,6 +19,7 @@ const { pathToFileURL } = require('node:url');
 
 const plan = require('./plan.js');
 const pick = require('./pick.js');
+const steps = require('./steps.cjs');
 const { readPngSize } = require('./png.cjs');
 const browsers = require('./playwright-browsers.cjs');
 const { SHOWN_SCHEME, sameStateSite } = require('./shoot-electron.cjs');
@@ -102,6 +103,41 @@ function plainLoadError(message) {
 
 // A request that ended because the page moved on or was stopped, or this tool refused it: not one that failed.
 const ABORTED = /ERR_ABORTED|ERR_BLOCKED_BY_CLIENT|NS_BINDING_ABORTED|NS_ERROR_ABORT|cancelled|canceled|aborted|blocked/i;
+
+// What steps.cjs needs of a page. Clicks and typing are the browser's own, so the page sees a person's.
+function pageDriver({ page, guard, touch, quiet }) {
+  const element = async ({ selector, index }) => (await guard(page.evaluateHandle(`document.querySelectorAll(${JSON.stringify(selector)})[${Number(index)}]`))).asElement();
+  const act = async (found, how) => {
+    const el = await element(found);
+    try {
+      if (!el) throw new Error('it went away');
+      await guard(el[how]({ timeout: 5000 }));
+    } catch (e) {
+      if (e && e.code) throw e;
+      throw fail('step-failed', say().t('{selector} could not be clicked ({why}).', { selector: plan.shownText(found.selector).slice(0, 200), why: String(e.message).split('\n')[0].slice(0, 200) }));
+    }
+  };
+  return {
+    evaluate: (expression) => guard(page.evaluate(expression)),
+    sleep: (ms) => guard(sleep(ms)),
+    click: (found) => act(found, 'click'),
+    tap: (found) => act(found, touch ? 'tap' : 'click'),
+    insertText: (text) => guard(page.keyboard.insertText(text)),
+    press: (spec) => guard(page.keyboard.press(spec)),
+    moveAway: () => guard(page.mouse.move(-1, -1)),
+    // A new page is waited for up to the wait; a page that only never stops asking for things, not so long.
+    async settle(ms) {
+      await guard(sleep(150));
+      const started = Date.now();
+      while (Date.now() - started < ms) {
+        let complete = false;
+        try { complete = (await guard(page.evaluate('document.readyState'))) === 'complete'; } catch (e) { if (e && e.code) throw e; }
+        if (complete && (quiet() || Date.now() - started > 5000)) return;
+        await guard(sleep(50));
+      }
+    },
+  };
+}
 
 function create({ browser, version = '0', onFetch = null, pins = null, mirrors = null, tool = 'justshots', userAgent = null, executablePath = null } = {}) {
   if (browser !== 'firefox' && browser !== 'webkit') throw fail('usage', `${browser} is not a browser this shooter drives.`);
@@ -191,7 +227,15 @@ function create({ browser, version = '0', onFetch = null, pins = null, mirrors =
     let pageHost = null;
     try { pageHost = new URL(url).hostname; } catch (e) { /* a local file has none */ }
     const shownUrl = (u) => (served ? (served.fileFor(u) || u) : u);
-    const ctx = { page: { kind, dir }, offline: !!job.offline, allowLocal: !!job.allowLocal, allow: Array.isArray(job.allow) ? job.allow : [], pageHost };
+    let ctx = { page: { kind, dir }, offline: !!job.offline, allowLocal: !!job.allowLocal, allow: Array.isArray(job.allow) ? job.allow : [], pageHost };
+    // The login page is judged by its own address, as a page the person named; the rule goes back to the page's after.
+    const pageCtx = ctx;
+    let loginCtx = null;
+    if (job.login) {
+      let loginKind = plan.pageKind(job.login.url);
+      if (loginKind === 'public' && await hostIsPrivate(new URL(job.login.url))) loginKind = 'private';
+      loginCtx = { ...ctx, page: { kind: loginKind, dir: null }, pageHost: new URL(job.login.url).hostname };
+    }
 
     const requests = { total: 0, hosts: new Set(), blocked: [], failed: [] };
     const refused = new WeakSet();
@@ -233,6 +277,7 @@ function create({ browser, version = '0', onFetch = null, pins = null, mirrors =
     };
     // Firefox has no mobile mode (no meta viewport, no mobile layout); touch it can pretend.
     if (size.mobile) { options.hasTouch = true; if (browser !== 'firefox') options.isMobile = true; }
+    if (job.touch) options.hasTouch = true;
     let context;
     try { context = await b.newContext(options); } catch (e) { if (served) served.close().catch(() => {}); throw e; }
     contexts.add(context);
@@ -241,7 +286,7 @@ function create({ browser, version = '0', onFetch = null, pins = null, mirrors =
     let hardTimer = null;
     const dead = new Promise((_, reject) => {
       if (ctl) { cancelHook = () => reject(fail('cancelled', say().t('Stopped.'), { cancelled: true })); ctl.on(cancelHook); }
-      hardTimer = setTimeout(() => reject(fail('capture-failed', say().t('This page took too long to shoot.'))), waitMs + HARD_EXTRA_MS);
+      hardTimer = setTimeout(() => reject(fail('capture-failed', say().t('This page took too long to shoot.'))), waitMs + HARD_EXTRA_MS + steps.extraTime(job, waitMs));
     });
     dead.catch(() => {});
     const guard = (p) => Promise.race([p, dead]);
@@ -350,29 +395,56 @@ function create({ browser, version = '0', onFetch = null, pins = null, mirrors =
       // Pages that open another window or ask for one are not followed.
       page.on('popup', (p) => { p.close().catch(() => {}); });
 
-      // Load, but not for ever: past the wait it takes what is there.
-      let gaveUp = null;
-      let loaded = true;
-      let loadError = null;
-      try {
-        await guard(page.goto(goUrl, { waitUntil: 'load', timeout: Math.min(LOAD_MS, waitMs) }));
-      } catch (e) {
-        if (e && e.code) throw e;
-        if (e && e.name === 'TimeoutError') loaded = false; else loadError = e;
+      // Load, but not for ever: past the wait it takes what is there. Answers what it gave up on, if anything.
+      const refusedOrFailed = () => {
+        if (mainBlocked) throw fail('blocked', say().t('That address was not loaded: {reason}.', { reason: mainBlocked }));
+      };
+      const answeredWell = () => {
+        if (mainStatus !== null && mainStatus >= 400) throw fail('http-status', say().t('The page answered {status}.', { status: mainStatus }), { status: mainStatus });
+      };
+      const go = async (to) => {
+        answered = false; mainStatus = null; mainBlocked = null;
+        let loaded = true;
+        let loadError = null;
+        try {
+          await guard(page.goto(to, { waitUntil: 'load', timeout: Math.min(LOAD_MS, waitMs) }));
+        } catch (e) {
+          if (e && e.code) throw e;
+          if (e && e.name === 'TimeoutError') loaded = false; else loadError = e;
+        }
+        refusedOrFailed();
+        if (loadError) {
+          if (/Download is starting|download/i.test(String(loadError.message)) && !answered) throw fail('load-failed', say().t('The page could not be loaded ({why}).', { why: 'it is a download, not a page' }));
+          throw fail('load-failed', plainLoadError(loadError.message));
+        }
+        if (!loaded && !answered) {
+          throw fail('load-failed', say().tn(Math.round(waitMs / 1000), 'Nothing came back from that address in {n} second.', 'Nothing came back from that address in {n} seconds.'));
+        }
+        let gave = null;
+        if (!loaded) { gave = 'load'; try { await guard(page.evaluate('window.stop()')); } catch (e) { if (e && e.code) throw e; } }
+        answeredWell();
+        return gave;
+      };
+      const driver = pageDriver({ page, guard, touch: !!options.hasTouch, quiet: () => !inflight.size && Date.now() - lastActivity >= SETTLE_QUIET_MS });
+
+      // The wait is the page's own: time spent signing in (and, below, on the steps) is added on to it.
+      let spent = 0;
+      if (job.login) {
+        const from = Date.now();
+        ctx = loginCtx;
+        await steps.signIn(driver, job.login, waitMs, { open: () => go(job.login.url), check: () => { refusedOrFailed(); answeredWell(); }, sameSite: sameStateSite });
+        ctx = pageCtx;
+        spent = Date.now() - from;
+        // What the login page complained of is not the page's, and could quote what was typed.
+        pageErrors.length = 0;
+        requests.failed.length = 0;
       }
-      if (mainBlocked) throw fail('blocked', say().t('That address was not loaded: {reason}.', { reason: mainBlocked }));
-      if (loadError) {
-        if (/Download is starting|download/i.test(String(loadError.message)) && !answered) throw fail('load-failed', say().t('The page could not be loaded ({why}).', { why: 'it is a download, not a page' }));
-        throw fail('load-failed', plainLoadError(loadError.message));
-      }
-      if (!loaded && !answered) {
-        throw fail('load-failed', say().tn(Math.round(waitMs / 1000), 'Nothing came back from that address in {n} second.', 'Nothing came back from that address in {n} seconds.'));
-      }
-      if (!loaded) { gaveUp = 'load'; try { await guard(page.evaluate('window.stop()')); } catch (e) { if (e && e.code) throw e; } }
-      if (mainStatus !== null && mainStatus >= 400) throw fail('http-status', say().t('The page answered {status}.', { status: mainStatus }), { status: mainStatus });
+
+      let gaveUp = await go(goUrl);
+      if (job.svg) await ev(steps.FIT_SVG);
 
       // Fonts, then quiet.
-      const deadline = started + waitMs;
+      let deadline = started + spent + waitMs;
       if (!gaveUp) {
         const left = Math.max(200, deadline - Date.now());
         const fonts = await guard(Promise.race([
@@ -400,6 +472,16 @@ function create({ browser, version = '0', onFetch = null, pins = null, mirrors =
           await guard(sleep(100));
         }
         if (!ready) gaveUp = 'wait-for';
+      }
+
+      await steps.hide(driver, job.hide);
+      if (job.steps && job.steps.length) {
+        const from = Date.now();
+        await steps.runSteps(driver, job.steps, waitMs);
+        deadline += Date.now() - from;
+        refusedOrFailed();
+        answeredWell();
+        await steps.hide(driver, job.hide); // a step may have led to another page
       }
 
       if (job.inspect && job.inspect.kind !== 'preview') {
@@ -495,6 +577,7 @@ function create({ browser, version = '0', onFetch = null, pins = null, mirrors =
         const v = await ev(SHOWN_SCHEME);
         if (v === 'dark' || v === 'light') shown = v;
       } catch (e) { if (e && e.code) throw e; }
+      const topColor = job.phoneFrame ? await ev(steps.TOP_COLOR) : null;
       trace('screenshot');
       const png = await guard(page.screenshot(params));
       const px = readPngSize(png);
@@ -502,7 +585,7 @@ function create({ browser, version = '0', onFetch = null, pins = null, mirrors =
       let finalUrl = ''; let title = '';
       try { finalUrl = shownUrl(page.url()); title = await guard(page.title()); } catch (e) { if (e && e.code) throw e; }
       return {
-        shown,
+        shown, topColor,
         png, pxWidth: px.width, pxHeight: px.height, cssWidth, cssHeight,
         status: mainStatus, finalUrl: plan.shownText(finalUrl), title: plan.shownText(title),
         settled: { state: gaveUp ? 'gave-up' : 'settled', reason: gaveUp, waitedMs: Date.now() - started },

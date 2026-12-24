@@ -2,16 +2,16 @@
 
 Pictures of a web page, or a list of pages, at phone, tablet and desktop sizes, light and dark, and before and after.
 
-Built with kit 1.5.0, the PonderDev kit.
+Built with kit 1.5.2, the PonderDev kit.
 
 <!-- app:begin (app part) -->
 ## The window
 
-Type or paste web addresses (one on each line), or drop pages from your computer (`.html` files, a site folder
+Type or paste web addresses (one on each line), or drop pages from your computer (`.html` and `.svg` files, a site folder
 that has an `index.html`, or a text file with one address on each line), or choose them. Then:
 
 Two panes. On the left, the page or pages (one row, with Change, and one quiet line saying what was fetched
-and from where, or that nothing was), the choices in four tabs (Sizes, Look, Compare, Save) so none sits under a
+and from where, or that nothing was), the choices in tabs (Sizes, Look, Part, Compare, Page, Save) so none sits under a
 scroll, and at the foot the one main button, always in view. While a run works and once it is done the run has
 the first tab, open, and its card stands where a panel would; opening Sizes, Look, Compare or Save puts the
 card away, and the run's tab brings it back. On a window under 700 high the
@@ -22,6 +22,8 @@ the button sticking to the window's foot.
 - **Sizes.** Phone, tablet, desktop and wide desktop, any of them at once, and sizes of your own
   (`1280x720@2`: width, height, pixel ratio) that are remembered and checked in plain words.
 - **Look.** Light or dark, or both.
+- **Page.** A box for a touch screen at every size (`--touch`), and parts to hide, one CSS selector on each line
+  (`--hide`).
 - **Part.** Where on the page the picture is taken (the whole page, the screen part way down, or one part you click), and whether to wait for something to appear first.
 - **Waiting and network.** How long to wait for a page, and a box for "Only pages on this computer".
 - **Where they go.** A new folder called `shots` in the folder you choose when you take them (`shots 2` if
@@ -36,7 +38,7 @@ the button sticking to the window's foot.
   `document.querySelector("...") !== null`) takes the same picking. The window shows the picture it takes of the page for this, and each
   click or typed selector loads the page again to ask it; nothing is saved.
 - **Command line only.** The window has no controls for waiting on a script's own sign (a `--wait-for` expression), state and sign-in from a file (`--storage`, `--storage-light`, `--storage-dark`, `--session`), a label on the picture (`--mark`,
-  `--mark-at`) or `--strict`: each needs a file or an expression, which a script supplies and a
+  `--mark-at`), steps and signing in (`--click`, `--fill`, `--press`, `--steps`, `--login`), `--phone-frame` or `--strict`: each needs a file or an expression, which a script supplies and a
   settings tab would only crowd, and the window has no exit code to give. The window does look for page errors and
   failed requests in every shot and says so.
 - **Compare.** Tick "Set each page beside another version of it" and give the other addresses (or pick a
@@ -65,7 +67,8 @@ justshots <address|file|list>... [--sizes phone,tablet,desktop,1440x900@2] [--br
           [-o folder] [--compare <page> [--labels a,b]] [--slider] [--no-sheet] [--wait seconds] [--delay ms]
           [--offline] [--allow hosts] [--allow-local] [--root folder] [--folder-name shots|family]
           [--selector css] [--scroll percent] [--wait-for js] [--storage file.json] [--storage-light file.json] [--storage-dark file.json] [--session file.json] [--mark text [--mark-at css]]
-          [--strict] [--dry-run] [--json]
+          [--hide css]... [--click css | --fill css=text | --press key | --steps file.json]... [--login file.json]
+          [--touch] [--reduced-motion] [--phone-frame] [--strict] [--dry-run] [--json]
 ```
 
 ```
@@ -134,6 +137,31 @@ justshots https://staging.example.com --compare https://example.com --slider
   whatever was asked, and a note (`theme-differs`) says when the two differ. Each shot's result carries `scheme`
   (what it showed) and `asked`. Without those files the name is the scheme asked for, as before. `--dry-run`
   cannot know what a page will show, so it lists the names for the schemes asked for.
+- **Hide what should not be in the picture.** `--hide '.dev-badge'` (repeat for more) hides every match, also
+  ones that appear later: a dev badge, a feedback button, a cookie bar. A selector that matches nothing is not an
+  error.
+- **Steps before the shot.** `--click css`, `--fill css=text` and `--press key` (repeatable, done in the order
+  written, after the page has loaded), or the same from a file, `--steps steps.json`:
+  `[{"click": "#menu"}, {"fill": "#search", "text": "socks"}, {"press": "Enter"}, {"tap": "#first"}]`. Each step
+  waits, up to `--wait`, for something it can act on: the first match that can be seen, and for a click or tap one
+  that is not disabled and has nothing on top of it (`--hide` can take that away). If there is none the shot fails
+  and says which step. Afterwards focus is cleared, so no focus ring shows, the pointer is moved off the page and
+  the page is scrolled back to its top (`--scroll` then applies as usual). Something that closes when it loses
+  focus will have closed.
+- **Signing in from a form.** `--login login.json` signs in, then shoots:
+  `{"url": "https://example.com/login", "fields": {"email": "me@example.com", "password": "..."}, "submit": "button[type=submit]", "waitFor": "#account"}`.
+  A field is found by its name or id, or by a CSS selector. `waitFor` is optional and worth giving: without it a
+  wrong password is only seen in the picture. The values are read from the file only, never from the command line,
+  and are never printed, logged or put in a result. A
+  signed-in shot reports addresses up to the path, leaving off what follows `?` or `#`. Each shot signs in on its own, in its private session. A
+  `--compare` page on another origin is not signed in.
+- **Touch and motion.** Phone and tablet sizes are touch screens already; `--touch` makes any size one (for
+  example `--sizes 1180x820@2 --touch` for a tablet held sideways). Every shot asks the page for reduced motion;
+  `--reduced-motion` says so in a script.
+- **A phone that looks like a phone.** `--phone-frame` draws a plain status bar above the page at sizes 500 wide
+  or less. The page is shot 47 pixels shorter, so the picture is the size of the whole screen.
+- **SVG files.** `justshots logo.svg` shoots it at its own size (from its width and height or its viewBox); with
+  `--sizes` it is fitted, whole and in the middle, to each size. `--mark` draws no label on an SVG, and says so.
 - **A label on the picture.** `--mark "Before"` draws a short label in the top left corner; `--mark-at '#hero'`
   puts it at that element and outlines it.
 - **`--json`** gives JSON lines: a `result` for each picture and composite, an `error` for each page that
@@ -141,6 +169,16 @@ justshots https://staging.example.com --compare https://example.com --slider
   `fetched`, `outputs`, `warnings`, `ok`). `--dry-run` lists what it would make and loads nothing. `--describe` says what it
   accepts and promises. Exit codes: 0 done, 1 nothing shot or no browser, 2 usage, 3 partly done, 4 (`--strict`) page errors or
   failed requests, 129/130/143 stopped. The result shapes are in CONTRACT.md.
+
+### In a Linux container or on a server
+
+No screen and no system D-Bus are needed: with no display, Chromium is started headless. The messages about the
+system bus that Chromium prints there are harmless.
+
+A container that mounts a folder where `npm install` ran on a Mac holds the **Mac** Electron in
+`node_modules`. It cannot run there, so Just Shots passes it over and fetches the Linux one (once, into the
+cache folder). If it cannot be fetched or cannot start, the error says so: use `--browser firefox`, or set
+`JUSTSHOTS_ELECTRON` to a Linux Electron.
 
 ### The network, exactly
 

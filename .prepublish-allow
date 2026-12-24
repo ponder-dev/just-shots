@@ -1,5 +1,9 @@
 # Third-party addresses read and allowed. One per line.
-# npm deprecation notice inside package-lock.json (an npm package author, not us).
-i@izs.me
+# npm deprecation notice inside package-lock.json (an npm package author, not us), by its hash so the address is not written out here.
+sha256:b0373516d594ddd199b25c3655332b354837e065c5cc232f5043189897900ca7
 # Not an address: the user:pw@ part of a made-up URL on the reserved .test domain, in a test that refuses it.
 pw@a.test
+# Made-up sign-in values on the reserved example domains: the README's --login example and the sign-in tests.
+me@example.com
+a@example.test
+p@example.test

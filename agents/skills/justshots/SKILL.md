@@ -32,7 +32,7 @@ installing anything.
     justshots pages.txt --sizes phone --dark --json
     justshots https://staging.example.com --compare https://example.com --slider --json
 
-- Inputs: addresses, `.html` files, or a text file with one address or file
+- Inputs: addresses, `.html` or `.svg` files, or a text file with one address or file
   per line (`#` comments allowed). `-` reads the lines from stdin.
 - `--sizes a,b` (default `desktop`), `--dark` or `--both` (default light only),
   `--full` for the whole page (cut at 16000 pixels, and it says so).
@@ -63,6 +63,26 @@ installing anything.
   in from a file of cookies and/or storage (a Playwright `storageState` file works). `--mark "Before"` puts a
   label in the picture's corner; `--mark-at '#hero'` puts it at an element. `--strict` exits 4 on page errors or
   failed requests.
+
+## Before the shot
+
+Use these instead of writing a browser script.
+
+- `--hide '.dev-badge'` (repeatable) hides matches: dev badges, feedback buttons, cookie bars.
+- `--click css`, `--fill css=text`, `--press Enter` (repeatable, in the order written), or `--steps steps.json`
+  (`[{"click": css}, {"tap": css}, {"fill": css, "text": "..."}, {"press": key}]`). A step waits up to `--wait` for
+  its element; if it never appears the shot fails (`no-match` or `step-failed`). Focus is cleared afterwards.
+- `--login login.json` signs in first: `{"url", "fields": {"email": "...", "password": "..."}, "submit": css,
+  "waitFor": css}`. Never put a password in `--fill` or on the command line. Failure is `login-failed`.
+- `--touch` (touch screen at any size), `--reduced-motion` (already on for every shot), `--phone-frame` (a status
+  bar above phone sizes; the picture stays the size of the screen).
+- A `.svg` file is an input too: at its own size, or fitted to `--sizes`.
+
+Each `shot` result carries `hide`, `steps` (never the typed text), `signedIn`, `touch`, `reducedMotion` and
+`phoneFrame`.
+
+In a Linux container with no screen Chromium runs headless by itself. A folder installed on a Mac holds the Mac
+Electron, which cannot run there; the Linux one is fetched once. If Chromium cannot start, use `--browser firefox`.
 
 ## The network
 

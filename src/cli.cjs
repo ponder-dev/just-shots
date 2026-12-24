@@ -43,6 +43,15 @@ const OPTIONS = [
   { flags: ['--session'], name: 'session', metavar: 'file.json', type: 'path', default: null, help: 'sign in from a saved session in a file, never on the command line: {"cookies": [{"name", "value", "domain", "path", "secure", "httpOnly", "sameSite", "expires"}], "storage": {"key": "value"}}. Playwright\'s storageState file works as it is. Cookies go only to the hosts they name (or the page\'s own host when they name none). The page given with --compare gets no session, and storage is set only on the page\'s own address, not after a redirect elsewhere. The file is secret: its contents are never printed, logged or written to the results. Keep it readable by you alone.' },
   { flags: ['--mark'], name: 'mark', metavar: 'text', type: 'string', default: null, help: 'put a short label (80 characters) in the top left corner of each picture, drawn on the page so it is in the picture.' },
   { flags: ['--mark-at'], name: 'mark-at', metavar: 'css', type: 'string', default: null, help: 'with --mark: put the label at the first match of this CSS selector instead, and outline that element. If nothing matches, the label goes in the corner and a note says so.' },
+  { flags: ['--hide'], name: 'hide', metavar: 'css', type: 'string', default: null, help: 'hide everything that matches this CSS selector before the shot (a dev badge, a feedback button, a cookie bar), also what appears later. Repeat the flag for more.' },
+  { flags: ['--click'], name: 'click', metavar: 'css', type: 'string', default: null, help: 'before the shot, click the first thing to see that matches this CSS selector. --click, --fill, --press and --steps may be repeated and happen in the order written, after the page has loaded. A selector that never appears within --wait fails that shot. Afterwards focus is cleared and the page is back at its top.' },
+  { flags: ['--fill'], name: 'fill', metavar: 'css=text', type: 'string', default: null, help: 'before the shot, type text into a field (replacing what is there), like --fill "#search=socks". For a password use --login: the command line is no place for a secret.' },
+  { flags: ['--press'], name: 'press', metavar: 'key', type: 'string', default: null, help: 'before the shot, press a key where the cursor is: Enter, Escape, Tab, ArrowDown, a letter, Shift+Tab.' },
+  { flags: ['--steps'], name: 'steps', metavar: 'file.json', type: 'path', default: null, help: 'the same steps from a file: [{"click": css}, {"tap": css}, {"fill": css, "text": "..."}, {"press": key}].' },
+  { flags: ['--login'], name: 'login', metavar: 'file.json', type: 'path', default: null, help: 'sign in first, then shoot: {"url": "https://example.com/login", "fields": {"email": "...", "password": "..."}, "submit": "button[type=submit]", "waitFor": "#account"}. A field is named by its name or id, or by a CSS selector; "waitFor" (optional) is something that shows the sign-in worked. The values are read from the file only and are never printed, logged or written to the results. Each shot signs in on its own. Keep the file readable by you alone.' },
+  { flags: ['--touch'], name: 'touch', type: 'boolean', help: 'a touch screen at any size (phone and tablet sizes already are): the page sees touch input and a coarse pointer.' },
+  { flags: ['--reduced-motion'], name: 'reduced-motion', type: 'boolean', help: 'ask the page for reduced motion (prefers-reduced-motion: reduce). Every shot already does; the flag lets a script say so.' },
+  { flags: ['--phone-frame'], name: 'phone-frame', type: 'boolean', help: 'at phone sizes (500 wide or less), a plain status bar above the page, which is shot that much shorter (47 pixels), so the picture has the size of the whole screen. Not with --selector.' },
   { flags: ['--strict'], name: 'strict', type: 'boolean', help: 'exit 4 when any shot has page errors (uncaught errors, console.error) or failed requests (answered 400 or more, or never loaded), so a script can rely on the exit code. The pictures are still written.' },
   { flags: ['--offline'], name: 'offline', type: 'boolean', help: 'only local files and local servers load; any public address is refused.' },
   { flags: ['--allow'], name: 'allow', metavar: 'hosts', type: 'string', default: null,
@@ -76,7 +85,7 @@ class UsageError extends Error {
 }
 
 function parseArgs(argv) {
-  const p = { inputs: [], sizes: 'desktop', dark: false, both: false, full: false, out: './shots', compare: null, slider: false, noSheet: false, browsersText: null, wait: 15, delay: 0, offline: switches.OFFLINE, allowLocal: false, allow: [], folderName: switches.FOLDER_NAMING, selector: null, scroll: null, waitFor: null, storageFile: null, storageLightFile: null, storageDarkFile: null, labelsText: null, sessionFile: null, mark: null, markAt: null, strict: false, outGiven: false, root: null, dryRun: false, json: false, progress: false, quiet: false };
+  const p = { inputs: [], sizes: 'desktop', dark: false, both: false, full: false, out: './shots', hide: [], steps: [], loginFile: null, touch: false, reducedMotion: false, phoneFrame: false, sizesGiven: false, compare: null, slider: false, noSheet: false, browsersText: null, wait: 15, delay: 0, offline: switches.OFFLINE, allowLocal: false, allow: [], folderName: switches.FOLDER_NAMING, selector: null, scroll: null, waitFor: null, storageFile: null, storageLightFile: null, storageDarkFile: null, labelsText: null, sessionFile: null, mark: null, markAt: null, strict: false, outGiven: false, root: null, dryRun: false, json: false, progress: false, quiet: false };
   let optionsDone = false;
   for (let i = 0; i < argv.length; i++) {
     let flag = argv[i];
@@ -99,7 +108,16 @@ function parseArgs(argv) {
       return n;
     };
     switch (flag) {
-      case '--sizes': p.sizes = value(); break;
+      case '--sizes': p.sizes = value(); p.sizesGiven = true; break;
+      case '--hide': p.hide.push(value()); break;
+      case '--click': p.steps.push(...plan.parseSteps([{ click: value() }])); break;
+      case '--fill': p.steps.push(plan.parseFill(value())); break;
+      case '--press': p.steps.push(...plan.parseSteps([{ press: value() }])); break;
+      case '--steps': p.steps.push(...plan.parseSteps(readStateFile(value(), '--steps'))); break;
+      case '--login': p.loginFile = value(); break;
+      case '--touch': p.touch = true; break;
+      case '--reduced-motion': p.reducedMotion = true; break;
+      case '--phone-frame': p.phoneFrame = true; break;
       case '--browser': case '--browsers': p.browsersText = value(); break;
       case '--dark': p.dark = true; break;
       case '--both': p.both = true; break;
@@ -156,6 +174,10 @@ function parseArgs(argv) {
     // Syntax only: nothing is run here.
     try { new Function(`return !!(${p.waitFor});`); } catch (e) { throw new UsageError('--wait-for needs one JavaScript expression, and that one does not parse.'); }
   }
+  p.hide = plan.parseHide(p.hide);
+  plan.parseSteps(p.steps.map((s) => (s.do === 'fill' ? { fill: s.selector, text: s.text } : { [s.do]: s.do === 'press' ? s.key : s.selector }))); // how many in all
+  if (p.phoneFrame && p.selector) throw new UsageError('--phone-frame and --selector do not go together: the picture of one part has no screen round it.');
+  p.login = p.loginFile === null ? null : plan.parseLogin(readStateFile(p.loginFile, '--login'));
   p.sizeList = plan.parseSizes(p.sizes);
   try { p.browsers = p.browsersText === null ? ['chromium'] : plan.parseBrowsers(p.browsersText); } catch (e) { throw new UsageError(e.message); }
   p.allow = plan.parseAllow(p.allow);
@@ -303,6 +325,7 @@ async function main_(p) {
     waitMs: p.wait * 1000, delayMs: p.delay, offline: p.offline, allowLocal: p.allowLocal, allow: p.allow, root: p.root ? path.resolve(p.root) : null,
     browsers: p.browsers, dryRun: p.dryRun, version: VERSION,
     selector: p.selector, scroll: p.scroll, waitFor: p.waitFor, mark: p.mark ? { text: p.mark, at: p.markAt } : null, labels: p.labels,
+    hide: p.hide, steps: p.steps, login: p.login, touch: p.touch, phoneFrame: p.phoneFrame, ownSize: !p.sizesGiven,
   };
   // Read here, handed to the browser in memory, and never printed, logged or written into a result.
   if (p.storageFile) options.storage = loadStorage(p.storageFile);
@@ -354,7 +377,7 @@ async function main_(p) {
 
   for (const s of result.shots) {
     const warnings = result.warnings.filter((w) => w.file === s.file).map(({ id, message }) => ({ id, message }));
-    report.result({ action: 'shot', file: s.file, path: path.join(result.folder, s.file), input: s.input, finalUrl: s.finalUrl, title: s.title, status: s.status, size: { id: s.size, width: s.width, height: s.height, ratio: s.ratio }, scheme: s.scheme, asked: s.asked, browser: s.browser, full: s.full, pxWidth: s.pxWidth, pxHeight: s.pxHeight, bytes: s.bytes, settled: s.settled, truncated: s.truncated, requests: s.requests, pageErrors: s.pageErrors, crop: s.crop, scroll: s.scroll, pair: s.pair, warnings });
+    report.result({ action: 'shot', file: s.file, path: path.join(result.folder, s.file), input: s.input, finalUrl: s.finalUrl, title: s.title, status: s.status, size: { id: s.size, width: s.width, height: s.height, ratio: s.ratio }, scheme: s.scheme, asked: s.asked, browser: s.browser, full: s.full, pxWidth: s.pxWidth, pxHeight: s.pxHeight, bytes: s.bytes, settled: s.settled, truncated: s.truncated, requests: s.requests, pageErrors: s.pageErrors, crop: s.crop, scroll: s.scroll, pair: s.pair, hide: s.hide, steps: s.steps, signedIn: s.signedIn, touch: s.touch, reducedMotion: s.reducedMotion, phoneFrame: s.phoneFrame, warnings });
   }
   for (const c of result.composites) report.result({ action: c.kind, file: c.file, path: path.join(result.folder, c.file), bytes: c.bytes, of: c.of });
   // The shared keys: every picture and composite as an output, every page that was loaded from
@@ -398,7 +421,7 @@ function helpText() {
 Usage
   justshots <address|file|list>... [options]
 
-Give it a web address, a local HTML file, or a text file with one address or
+Give it a web address, a local HTML or SVG file, or a text file with one address or
 file per line (use - to read the lines from standard input). It opens each page
 in a browser (Chromium, or Firefox or WebKit with --browser) at each size you ask for, light or dark, waits for the page to
 settle, and saves a PNG named like home_phone_dark.png. With more than one
@@ -442,15 +465,15 @@ function describe() {
       local: 'a local file loads offline; --offline refuses any public address',
       file: 'src/shoot-electron.cjs',
     },
-    accepts: { mediaTypes: ['text/html', 'text/plain'], extensions: ['.html', '.htm', '.xhtml', '.txt', '.list', '.urls'], urls: ['http', 'https'] },
+    accepts: { mediaTypes: ['text/html', 'image/svg+xml', 'text/plain'], extensions: ['.html', '.htm', '.xhtml', '.svg', '.txt', '.list', '.urls'], urls: ['http', 'https'] },
     emits: { mediaTypes: ['image/png', 'text/html'], extensions: ['.png', '.html'] },
-    arguments: [{ name: 'input', type: 'url-or-path', required: true, repeatable: true, help: 'a web address, an HTML file, or a list file; - reads lines from stdin.' }],
+    arguments: [{ name: 'input', type: 'url-or-path', required: true, repeatable: true, help: 'a web address, an HTML or SVG file, or a list file; - reads lines from stdin. An SVG is shot at its own size unless --sizes asks for others.' }],
     options: OPTIONS,
     output: { files: 'one PNG per page, size, scheme and browser in the folder, named page-name_size_scheme[_full].png (with more than one browser, page-name_size_scheme_browser[_full].png); with --compare the two sides are name_before_... and name_after_... (the label, and the second page\'s own name when it differs) and the picture name_size_scheme_compare.png; the scheme in a name is the theme the page showed when a storage or session file was given; contact-sheet.png; a name that is taken becomes "name 2"' },
     presets: plan.SIZES.map((s) => ({ id: s.id, width: s.width, height: s.height, ratio: s.ratio, mobile: s.mobile })),
     result: {
       done: 'the last line, always: type, ok, results, skipped, failed, exit, folder, and the keys the family shares: tool, version, input (a string, or an array for several), fetched ([{url, bytes, status, requests, hosts}], empty for a local page), outputs ([{path, kind, ...}]), warnings ([{code, message}])',
-      fields: { action: 'shot | compare | slider | sheet | plan', file: 'string', input: 'string', size: '{id, width, height, ratio}', scheme: 'light | dark (what the page showed when a storage or session file was given, else what was asked)', asked: 'light | dark: what was asked for', settled: '{state, reason, waitedMs}', requests: '{total, hosts, blocked, failed: [{url, status | reason}]}', pageErrors: '[{message}]: uncaught errors and console.error lines', crop: '{x, y, width, height} of the element shot with --selector, else null', scroll: 'the percent given with --scroll, else null', warnings: 'array of {id, message}' },
+      fields: { action: 'shot | compare | slider | sheet | plan', file: 'string', input: 'string', size: '{id, width, height, ratio}', scheme: 'light | dark (what the page showed when a storage or session file was given, else what was asked)', asked: 'light | dark: what was asked for', settled: '{state, reason, waitedMs}', requests: '{total, hosts, blocked, failed: [{url, status | reason}]}', pageErrors: '[{message}]: uncaught errors and console.error lines', crop: '{x, y, width, height} of the element shot with --selector, else null', scroll: 'the percent given with --scroll, else null', hide: 'the --hide selectors', steps: '[{do: click | tap | fill | press, selector | key}]: what was done, never the text typed', signedIn: 'true when --login signed in first', touch: 'true when the page was shown a touch screen', reducedMotion: 'always true', phoneFrame: 'true when the picture has the status bar', warnings: 'array of {id, message}' },
       errors: {
         usage: 'the command line was wrong',
         missing: 'there is nothing at that path',
@@ -460,7 +483,9 @@ function describe() {
         'load-failed': 'the page could not be loaded (not found, refused, too slow, a bad certificate)',
         'http-status': 'the page answered 400 or more',
         'no-match': 'nothing on the page matches --selector, or what does has no size',
-        'bad-selector': 'the --selector is not valid CSS',
+        'bad-selector': 'a selector (--selector, --hide, a step, the login file) is not valid CSS',
+        'step-failed': 'a step could not be done: covered, disabled, or not something to type into (no-match: nothing matched it in time)',
+        'login-failed': 'signing in with --login did not work',
         'session-failed': 'a cookie in the --session file could not be set for that page',
         blocked: 'the address is not one this tool will load',
         'capture-failed': 'the picture could not be taken',
@@ -486,6 +511,7 @@ function describe() {
       'no telemetry, no update check, never prompts',
       'tells you when it stopped waiting for a page to settle',
       'reports each page error and each failed request per shot, and with --strict exits 4 when there is one',
+      'the values in a --login file are typed only into the page at its url, and are never printed, logged, or written into a result',
       'reads --storage, --storage-light, --storage-dark and --session files in memory only: their contents are never printed, logged, or written into a result',
     ],
   };

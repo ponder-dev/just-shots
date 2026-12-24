@@ -137,6 +137,217 @@ function waitForSelector(css) {
   return `document.querySelector(${JSON.stringify(String(css))}) !== null`;
 }
 
+/* --- hiding, steps, signing in ----------------------------------------- */
+
+const MAX_HIDE = 30;
+const MAX_STEPS = 50;
+const MAX_FIELDS = 20;
+const MAX_SELECTOR = 1000;
+
+function selectorText(value, what) {
+  const text = typeof value === 'string' ? value.trim() : '';
+  if (!text) throw usage(planWords.t('{what} needs a CSS selector.', { what }));
+  if (text.length > MAX_SELECTOR) throw usage(planWords.t('{what}: that selector is too long.', { what }));
+  return text;
+}
+
+function parseHide(list) {
+  const out = [].concat(list || []).map((s) => selectorText(s, '--hide'));
+  if (out.length > MAX_HIDE) throw usage(planWords.t('--hide takes {max} selectors at most.', { max: MAX_HIDE }));
+  return out;
+}
+
+const NAMED_KEYS = {
+  Enter: [13, 'Enter', '\r'], Escape: [27, 'Escape'], Tab: [9, 'Tab'], Backspace: [8, 'Backspace'], Delete: [46, 'Delete'], Space: [32, 'Space', ' '],
+  ArrowUp: [38, 'ArrowUp'], ArrowDown: [40, 'ArrowDown'], ArrowLeft: [37, 'ArrowLeft'], ArrowRight: [39, 'ArrowRight'],
+  Home: [36, 'Home'], End: [35, 'End'], PageUp: [33, 'PageUp'], PageDown: [34, 'PageDown'],
+  F1: [112, 'F1'], F2: [113, 'F2'], F3: [114, 'F3'], F4: [115, 'F4'], F5: [116, 'F5'], F6: [117, 'F6'], F7: [118, 'F7'], F8: [119, 'F8'], F9: [120, 'F9'], F10: [121, 'F10'], F11: [122, 'F11'], F12: [123, 'F12'],
+};
+const MODIFIERS = { Alt: 1, Control: 2, Meta: 4, Shift: 8 };
+
+/** "Enter", "a", "Shift+Tab", "Control+a": what --press takes. */
+function parseKey(spec) {
+  const text = String(spec == null ? '' : spec);
+  const parts = text.length > 1 ? text.split(/\+(?=.)/) : [text];
+  const name = parts.pop();
+  let modifiers = 0;
+  for (const m of parts) {
+    if (!MODIFIERS[m]) throw usage(planWords.t('"{key}" is not a key that can be pressed. Use a name like Enter, Escape, Tab, ArrowDown, a single letter, or with Shift+, Control+, Alt+ or Meta+ before it.', { key: shownText(text) }));
+    modifiers |= MODIFIERS[m];
+  }
+  if (Object.prototype.hasOwnProperty.call(NAMED_KEYS, name)) {
+    const [keyCode, code, typed] = NAMED_KEYS[name];
+    return { key: name === 'Space' ? ' ' : name, code, keyCode, text: modifiers & 7 ? '' : (typed || ''), modifiers };
+  }
+  if ([...name].length === 1 && name >= ' ') {
+    const upper = name.toUpperCase();
+    const code = /^[A-Z]$/.test(upper) ? `Key${upper}` : /^[0-9]$/.test(name) ? `Digit${name}` : '';
+    return { key: name, code, keyCode: /^[A-Z0-9]$/.test(upper) ? upper.charCodeAt(0) : 0, text: modifiers & 7 ? '' : name, modifiers };
+  }
+  throw usage(planWords.t('"{key}" is not a key that can be pressed. Use a name like Enter, Escape, Tab, ArrowDown, a single letter, or with Shift+, Control+, Alt+ or Meta+ before it.', { key: shownText(text) }));
+}
+
+/** "--fill css=text": split at the first = that is not inside [..], (..) or quotes, so input[name=q]=hello works. */
+function parseFill(value) {
+  const s = String(value == null ? '' : value);
+  let depth = 0;
+  let quote = '';
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === '\\') { i++; continue; }
+    if (quote) { if (c === quote) quote = ''; continue; }
+    if (c === '"' || c === "'") quote = c;
+    else if (c === '[' || c === '(') depth++;
+    else if (c === ']' || c === ')') depth--;
+    else if (c === '=' && depth <= 0) return { do: 'fill', selector: selectorText(s.slice(0, i), '--fill'), text: s.slice(i + 1) };
+  }
+  throw usage(planWords.t('--fill takes a selector, an equals sign and the text, like #name=Ada.'));
+}
+
+/** The steps of a --steps file: a list of {"click"|"tap": css}, {"fill": css, "text": "..."}, {"press": key}. */
+function parseSteps(list) {
+  if (!Array.isArray(list)) throw usage(planWords.t('The steps must be a list.'));
+  if (list.length > MAX_STEPS) throw usage(planWords.t('At most {max} steps.', { max: MAX_STEPS }));
+  return list.map((step, i) => {
+    const what = planWords.t('Step {n}', { n: i + 1 });
+    const kinds = step && typeof step === 'object' ? ['click', 'tap', 'fill', 'press'].filter((k) => step[k] !== undefined) : [];
+    if (kinds.length !== 1) throw usage(planWords.t('{what} needs exactly one of click, tap, fill or press.', { what }));
+    const kind = kinds[0];
+    if (kind === 'press') { parseKey(step.press); return { do: 'press', key: String(step.press) }; }
+    const out = { do: kind, selector: selectorText(step[kind], what) };
+    if (kind === 'fill') {
+      if (typeof step.text !== 'string') throw usage(planWords.t('{what}: fill needs "text".', { what }));
+      out.text = step.text;
+    }
+    return out;
+  });
+}
+
+/**
+ * A --login file: { url, fields: { name: value }, submit, waitFor? }. A field named with letters, digits,
+ * _ and - is found by its name or id; anything else is a CSS selector. No value is ever quoted in an error.
+ */
+function parseLogin(doc) {
+  const object = (x) => x && typeof x === 'object' && !Array.isArray(x);
+  if (!object(doc)) throw usage(planWords.t('--login: the file must be an object with "url", "fields" and "submit".'));
+  const url = typeof doc.url === 'string' && /^https?:\/\//i.test(doc.url) ? normaliseUrl(doc.url) : null;
+  if (!url || new URL(url).username || new URL(url).password) throw usage(planWords.t('--login: "url" must be an http or https address with no name and password in it.'));
+  const names = object(doc.fields) ? Object.keys(doc.fields) : [];
+  if (!names.length || names.length > MAX_FIELDS) throw usage(planWords.t('--login: "fields" must name at least one field and at most {max}.', { max: MAX_FIELDS }));
+  const fields = names.map((name) => {
+    if (typeof doc.fields[name] !== 'string') throw usage(planWords.t('--login: each field needs its value as text.'));
+    const selector = /^[A-Za-z0-9_-]+$/.test(name) ? `[name="${name}"], [id="${name}"]` : selectorText(name, '--login');
+    return { selector, value: doc.fields[name] };
+  });
+  const out = { url, fields, submit: selectorText(doc.submit, '--login "submit"'), waitFor: null };
+  if (doc.waitFor !== undefined && doc.waitFor !== null) out.waitFor = selectorText(doc.waitFor, '--login "waitFor"');
+  return out;
+}
+
+/** What a result says about the steps: what was done to which part, never the text typed. */
+function describeSteps(steps) {
+  return (steps || []).map((s) => (s.do === 'press' ? { do: s.do, key: s.key } : { do: s.do, selector: s.selector }));
+}
+
+// A pattern for one value in any way it can be written: each character as itself or as its bytes
+// percent-escaped (hex in either case, escaped again any number of times), and a space also as "+".
+// That takes in encodeURIComponent, encodeURI, a submitted form (application/x-www-form-urlencoded),
+// every byte escaped, and any mix of them, which is what an address holds.
+function secretPattern(secret) {
+  const escaped = (ch) => [...new TextEncoder().encode(ch)]
+    .map((byte) => `%(?:25)*${byte.toString(16).padStart(2, '0').replace(/[a-f]/g, (h) => `[${h}${h.toUpperCase()}]`)}`).join('');
+  return Array.from(String(secret).replace(/\r\n?/g, '\n'), (ch) => {
+    const forms = [escaped(ch), ch.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')];
+    if (ch === ' ') forms.push('\\+', '%(?:25)*2[bB]');
+    if (ch === '\n') forms.push(`(?:\\r|${escaped('\r')})?(?:\\n|${escaped('\n')})`);
+    return `(?:${forms.join('|')})`;
+  }).join('');
+}
+
+/** Every value of a login, taken out of anything that is about to be shown or written down. */
+function scrubSecrets(value, secrets) {
+  const patterns = (secrets || []).map(String)
+    .filter((s) => s.length >= 3) // so short that taking it out would only garble the report
+    .sort((a, b) => b.length - a.length)
+    .map((s) => new RegExp(secretPattern(s), 'g'));
+  if (!patterns.length) return value;
+  const walk = (x) => {
+    if (typeof x === 'string') return patterns.reduce((t, p) => t.replace(p, '[hidden]'), x);
+    if (Array.isArray(x)) return x.map(walk);
+    if (x && Object.getPrototypeOf(x) === Object.prototype) return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, walk(v)]));
+    return x;
+  };
+  return walk(value);
+}
+
+/** An address up to its path: what follows "?" or "#" can carry what was typed into a form. */
+const pathOnly = (url) => String(url || '').replace(/[?#][\s\S]*$/, '');
+/** The same for every address written inside a line of text. */
+const pathsOnly = (text) => String(text || '').replace(/\b((?:https?|wss?|file):\/\/[^\s?#"'<>]*)[?#]\S*/gi, '$1');
+
+/** What a shot that signed in says, with every address cut to its path. */
+function withoutQueries(shot) {
+  const out = { ...shot, finalUrl: pathOnly(shot.finalUrl) };
+  // A page with no title is given its address as one, without the "http://".
+  let host = '';
+  try { host = new URL(shot.finalUrl).host; } catch (e) { /* no address */ }
+  const title = String(shot.title || '');
+  out.title = host && title.replace(/^[a-z]+:\/\//i, '').startsWith(host) ? pathOnly(title) : pathsOnly(title);
+  if (shot.requests) {
+    const cut = (list) => (list || []).map((r) => ({ ...r, url: pathOnly(r.url) }));
+    out.requests = { ...shot.requests, blocked: cut(shot.requests.blocked), failed: cut(shot.requests.failed) };
+  }
+  if (shot.pageErrors) out.pageErrors = shot.pageErrors.map((e) => ({ ...e, message: pathsOnly(e.message) }));
+  return out;
+}
+
+/* --- a phone's status bar ----------------------------------------------- */
+
+// The strip --phone-frame puts above a phone's page, in CSS pixels; the page is shot that much shorter.
+const STATUS_BAR = 47;
+const framed = (size) => size.width <= 500 && size.height > STATUS_BAR * 2;
+
+/** The page's picture under a plain status bar of our own drawing: a time, signal bars and a battery. */
+function phoneFrameSvg({ width, height, ratio, color = 'rgb(255, 255, 255)' }) {
+  const bar = Math.round(STATUS_BAR * ratio);
+  const rgb = (String(color).match(/\d+/g) || [255, 255, 255]).slice(0, 3).map(Number);
+  const fill = `rgb(${rgb.join(',')})`;
+  const ink = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255 < 0.55 ? '#ffffff' : '#000000';
+  const w = width / ratio;
+  const signal = [0, 1, 2, 3].map((i) => `<rect x="${w - 84 + i * 5}" y="${28 - i * 3}" width="3" height="${4 + i * 3}" rx="1"/>`).join('');
+  const battery = `<rect x="${w - 56}" y="19" width="26" height="13" rx="3" fill="none" stroke="${ink}" stroke-width="1"/><rect x="${w - 54}" y="21" width="20" height="9" rx="1"/><rect x="${w - 29}" y="23" width="2" height="5"/>`;
+  const svg = `<svg xmlns="${SVG_NS}" width="${width}" height="${bar + height}" viewBox="0 0 ${width} ${bar + height}"><rect width="${width}" height="${bar}" fill="${fill}"/><g transform="scale(${ratio})" fill="${ink}"><text x="32" y="31" ${FONT} font-size="16" font-weight="600">12:00</text>${signal}${battery}</g><image x="0" y="${bar}" width="${width}" height="${height}" href="asset:page"/></svg>`;
+  return { svg, width, height: bar + height };
+}
+
+/* --- SVG files ---------------------------------------------------------- */
+
+/** An SVG file's own size in CSS pixels, from its width and height or its viewBox; null when it has none. */
+function svgSize(text) {
+  const tag = /<svg\b[^>]*>/i.exec(String(text || '').replace(/<!--[\s\S]*?-->/g, ''));
+  if (!tag) return null;
+  const attr = (name) => { const m = new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(tag[0]); return m ? (m[1] !== undefined ? m[1] : m[2]).trim() : ''; };
+  const units = { '': 1, px: 1, pt: 4 / 3, pc: 16, mm: 96 / 25.4, cm: 96 / 2.54, in: 96 };
+  const length = (v) => { const m = /^(\d*\.?\d+)\s*(px|pt|pc|mm|cm|in)?$/.exec(v); return m ? Number(m[1]) * units[m[2] || ''] : 0; };
+  let width = length(attr('width'));
+  let height = length(attr('height'));
+  const box = attr('viewBox').split(/[\s,]+/).map(Number);
+  if (box.length === 4 && box[2] > 0 && box[3] > 0) {
+    if (!width && !height) { width = box[2]; height = box[3]; }
+    else if (!width) width = height * box[2] / box[3];
+    else if (!height) height = width * box[3] / box[2];
+  }
+  return width > 0 && height > 0 ? { width, height } : null;
+}
+
+/** The size an SVG is shot at when none is asked for: its own, brought down when it is bigger than can be shot. */
+function ownSize({ width, height }) {
+  const k = Math.min(1, LIMITS.max / width, LIMITS.max / height, Math.sqrt(LIMITS.pixels / (width * height)));
+  const w = Math.max(1, Math.round(width * k));
+  const h = Math.max(1, Math.round(height * k));
+  return { id: `${w}x${h}`, label: `${w}x${h}`, width: w, height: h, ratio: 1, mobile: false };
+}
+
 /* --- inputs and names -------------------------------------------------- */
 
 function classifyInput(text) {
@@ -145,7 +356,7 @@ function classifyInput(text) {
   if (/^file:\/\//i.test(s)) return 'path';
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(s) || /^(data|javascript|mailto|blob|about|chrome|view-source):/i.test(s)) return 'other-scheme';
   if (/^(localhost|\[[0-9a-f:]+\]|\d{1,3}(\.\d{1,3}){3})(:\d+)?([/?#]|$)/i.test(s)) return 'bare';
-  if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?([/?#]|$)/i.test(s) && !/\.(html?|xhtml|txt|list|urls)$/i.test(s.split(/[?#]/)[0])) return 'bare';
+  if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?([/?#]|$)/i.test(s) && !/\.(html?|xhtml|svg|txt|list|urls)$/i.test(s.split(/[?#]/)[0])) return 'bare';
   return 'path';
 }
 
@@ -172,7 +383,7 @@ function slug(text, max = 60) {
 /** The page-name part of a file name: the host and path of an address, or the file's own name. */
 function nameFor(target) {
   if (target.kind === 'file') {
-    const base = String(target.file || target.input || '').split(/[\\/]/).pop().replace(/\.(x?html?)$/i, '');
+    const base = String(target.file || target.input || '').split(/[\\/]/).pop().replace(/\.(x?html?|svg)$/i, '');
     if (base.toLowerCase() === 'index') {
       const parts = String(target.file || '').split(/[\\/]/).filter(Boolean);
       const parent = parts.length > 1 ? parts[parts.length - 2] : '';
@@ -254,7 +465,8 @@ function planShots(targets, options = {}) {
   const pairs = [];
   targets.forEach((target, i) => {
     const after = compares ? compares[i] : null;
-    for (const size of sizes) {
+    // An SVG with no size asked for is shot at its own.
+    for (const size of options.ownSize && target.svgSize ? [ownSize(target.svgSize)] : sizes) {
       for (const scheme of schemes) {
         for (const browser of browsers) {
         const base = { size, scheme, full, browser };
@@ -562,7 +774,7 @@ r.addEventListener('input',go);go();
 }
 
 const justshotsPlan = {
-  SIZES, LIMITS, BROWSERS, parseBrowsers, parseSize, parseSizes, parseScroll, checkWhere, waitForSelector,
+  SIZES, LIMITS, BROWSERS, STATUS_BAR, framed, phoneFrameSvg, svgSize, ownSize, parseHide, parseKey, parseFill, parseSteps, parseLogin, describeSteps, scrubSecrets, pathsOnly, withoutQueries, parseBrowsers, parseSize, parseSizes, parseScroll, checkWhere, waitForSelector,
   classifyInput, normaliseUrl, slug, nameFor, shotName, planShots, parseListLines, pairLabels, parseLabels, setScheme,
   useWords, words: wordsInUse,
   savedCount, isPrivateAddress, pageKind, insideFolder, fileUrlToPath, requestVerdict, hostAllowed, parseAllow,

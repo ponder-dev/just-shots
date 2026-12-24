@@ -380,6 +380,11 @@ function cssText(value) {
   return text;
 }
 
+// The parts the person wants left out of the picture, one CSS selector each.
+function hideOf(list) {
+  return planLib.parseHide((Array.isArray(list) ? list : []).map(cssText).filter(Boolean));
+}
+
 // The browsers the window asked for: plan.js checks them and puts them in order; none means Chromium alone.
 const BROWSER_IDS = ['chromium', 'firefox', 'webkit'];
 function browsersOf(list) {
@@ -413,6 +418,7 @@ function parseOptions(request) {
     sizes, schemes, full: !!r.full, slider: !!r.slider, sheet: r.sheet !== false,
     browsers: browsersOf(r.browsers),
     selector, scroll, waitFor: waitSelector ? planLib.waitForSelector(waitSelector) : null,
+    hide: hideOf(r.hide), touch: !!r.touch,
     labels: Array.isArray(r.labels) ? planLib.pairLabels(r.labels.map(String)).labels : null,
     waitMs: wait * 1000, offline: r.offline === undefined ? switches.OFFLINE : !!r.offline,
     folderNaming: switches.FOLDER_NAMINGS.includes(r.folderNaming) ? r.folderNaming : switches.FOLDER_NAMING,
@@ -546,8 +552,9 @@ async function inspectPage(request) {
   if (!pending.main) return { ok: false, code: 'usage', message: words.t('Choose a page or type an address first.') };
   const kind = r.kind;
   if (!['preview', 'point', 'selector'].includes(kind)) return { ok: false, code: 'usage', message: words.t('That is not something the page can be asked.') };
-  let size; let css = null; let waitSelector = null;
+  let size; let css = null; let waitSelector = null; let hide = [];
   try {
+    hide = hideOf(r.hide);
     size = planLib.parseSize(String(r.size || 'desktop'));
     waitSelector = cssText(r.waitSelector);
     if (kind === 'selector') { css = cssText(r.css); if (!css) throw Object.assign(new Error(words.t('Type a selector first.')), { code: 'usage' }); }
@@ -561,6 +568,7 @@ async function inspectPage(request) {
     id: 'ask', target: { kind: first.kind, url: first.url, file: first.file }, size, scheme: 'light', full: kind === 'preview',
     waitMs: wait * 1000, delayMs: 0, offline: r.offline === undefined ? switches.OFFLINE : !!r.offline, allowLocal: false, allow: [], root: null,
     selector: null, scroll: 0, waitFor: waitSelector ? planLib.waitForSelector(waitSelector) : null, storage: null, session: null, stateOrigin: '', mark: null,
+    hide, touch: !!r.touch,
     inspect: kind === 'point' ? { kind, x: r.x, y: r.y } : kind === 'selector' ? { kind, css } : { kind },
   };
   asking = engine().control();
@@ -670,7 +678,7 @@ function registerHandlers({ argv = process.argv } = {}) {
       defaultPath: lastOpenDir || undefined,
       properties: ['openFile', 'multiSelections'],
       filters: [
-        { name: words.t('Web pages and lists'), extensions: ['html', 'htm', 'txt', 'list', 'urls'] },
+        { name: words.t('Web pages and lists'), extensions: ['html', 'htm', 'svg', 'txt', 'list', 'urls'] },
         { name: words.t('Every file'), extensions: ['*'] },
       ],
     });
