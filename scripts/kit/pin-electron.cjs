@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+/* PonderDev kit 1.9.0, built from kit/src. Do not edit: run bin/kit-sync. */
 'use strict';
 
 /*
@@ -15,9 +15,9 @@
 const fs = require('node:fs');
 const https = require('node:https');
 const path = require('node:path');
-const { parseShasums, BASE_URL } = require('../src/own-electron.cjs');
+const { parseShasums, BASE_URL } = require('../../src/kit/own-electron.cjs');
 
-const root = path.join(__dirname, '..');
+const root = path.join(__dirname, '..', '..');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 const version = process.argv[2] || pkg.devDependencies.electron;
 if (!/^\d+\.\d+\.\d+$/.test(version)) { process.stderr.write(`Electron needs an exact version here, not "${version}". Set it exactly in package.json devDependencies, or give it as an argument.\n`); process.exit(2); }

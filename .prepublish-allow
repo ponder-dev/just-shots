@@ -7,3 +7,8 @@ pw@a.test
 me@example.com
 a@example.test
 p@example.test
+# Made-up names and passwords on reserved domains, in the tests that a password in an address is hidden.
+SECRET@h.test
+TOPSECRET@h.test
+alice@example.com
+hunter2@example.com

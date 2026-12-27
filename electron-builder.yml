@@ -20,8 +20,8 @@ files:
 
 asar: true
 
-# Linux only: the tar.gz's launcher and menu-entry script (scripts/linux-after-pack.cjs).
-afterPack: scripts/linux-after-pack.cjs
+# Linux only: the tar.gz's launcher and menu-entry script (scripts/kit/linux-after-pack.cjs).
+afterPack: scripts/kit/linux-after-pack.cjs
 
 # No update feed. Downloaded once and left alone, so it must never phone home
 # looking for a newer version.
@@ -58,7 +58,7 @@ linux:
   category: Graphics
   synopsis: "Screenshots of web pages at the sizes that matter"
   # The binary is justshots-app so that ./justshots can be the launcher the tar.gz
-  # needs (scripts/linux-after-pack.cjs). The AppImage runs the binary directly.
+  # needs (scripts/kit/linux-after-pack.cjs). The AppImage runs the binary directly.
   executableName: justshots-app
   # Names the AppImage's own .desktop file after desktopName in package.json,
   # the name its icon goes by too.

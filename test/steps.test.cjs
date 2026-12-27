@@ -283,6 +283,42 @@ real('a real shot: --login signs in from a file, then shoots, and the values app
   } finally { await s.close(); }
 });
 
+real('a real shot: a sign-in the page sends itself fails when it is refused, or not answered, though the form is gone', { timeout: 180000 }, async () => {
+  // The form is taken away (refused) or hidden (while waiting) by the page's own script.
+  const body = (route, hide) => `<!doctype html><title>Sign in</title><form><input name="user"><input name="password" type="password"><button>in</button></form><script>
+    document.querySelector('form').addEventListener('submit', async (e) => { e.preventDefault(); const f = e.target; const sent = new URLSearchParams(new FormData(f)); ${hide ? "f.style.display = 'none';" : ''}
+      const r = await fetch('${route}', { method: 'POST', body: sent }); if (r.ok) location.href = '/in'; else { f.remove(); document.title = 'no'; } });</script>`;
+  const answer = (delayMs) => (req, res) => {
+    let got = '';
+    req.on('data', (d) => { got += d; });
+    req.on('end', () => setTimeout(() => { const good = new URLSearchParams(got).get('password') === SECRET; res.writeHead(good ? 200 : 401, good ? { 'set-cookie': 'in=yes; Path=/' } : {}); res.end(); }, delayMs));
+  };
+  const s = await fx.server({
+    '/login': { body: body('/api', false) }, '/api': answer(0),
+    '/login-slow': { body: body('/api-slow', true) }, '/api-slow': answer(7000),
+    '/in': { body: '<title>in</title>' },
+    '/private': (req, res) => { res.writeHead(200, { 'content-type': 'text/html' }); res.end(`<title>${/in=yes/.test(req.headers.cookie || '') ? 'private page' : 'signed out'}</title>`); },
+  });
+  try {
+    const run = (name, page, password, wait) => cli([`${s.origin}/private`, '--login', json(`${name}.json`, { url: `${s.origin}${page}`, fields: { user: 'someone', password }, submit: 'button' }), '-o', name, '--wait', wait]);
+    for (const [name, page, password, wait, said] of [
+      ['sent-wrong', '/login', 'not the one', '8', /The page answered 401/],
+      ['hidden-wrong', '/login-slow', 'not the one', '12', /The page answered 401/],
+      ['hidden-short', '/login-slow', SECRET, '3', /It took too long to answer/],
+    ]) {
+      const x = await run(name, page, password, wait);
+      assert.equal(x.status, 1, `${name}: ${x.stdout}`);
+      assert.equal(x.errors[0].code, 'login-failed', name);
+      assert.match(x.errors[0].message, said, name);
+    }
+    for (const [name, page, wait] of [['sent-right', '/login', '8'], ['hidden-right', '/login-slow', '12']]) {
+      const r = await run(name, page, SECRET, wait);
+      assert.equal(r.status, 0, r.stdout + r.stderr);
+      assert.deepEqual([r.shots[0].title, r.shots[0].signedIn], ['private page', true], name);
+    }
+  } finally { await s.close(); }
+});
+
 real('a real shot: the whole wait is there after a sign-in that took longer than it', { timeout: 180000 }, async () => {
   const s = await fx.server({
     '/login': (req, res) => {
@@ -307,7 +343,7 @@ real('a real shot: the wait is still there after steps that took longer than it'
     let n = 0; const add = () => document.getElementById('b' + n).addEventListener('click', () => setTimeout(() => { n++; const b = document.createElement('button'); b.id = 'b' + n; b.textContent = 'next'; document.body.prepend(b); add(); }, 1400)); add();
     let asked = false; addEventListener('scroll', () => { if (!asked && n === 3 && scrollY > 100) { asked = true; fetch('/slow').then(() => { document.title = 'came'; }); } });
   </script>`;
-  const s = await fx.server({ '/': { body }, '/slow': { body: 'ok', delayMs: 1000 } });
+  const s = await fx.server({ '/': { body }, '/slow': { body: 'ok', delayMs: 400 } });
   try {
     const r = await cli([`${s.origin}/`, '--click', '#b0', '--click', '#b1', '--click', '#b2', '--click', '#b3', '--full', '-o', 'slow-steps-out', '--wait', '3']);
     assert.equal(r.status, 0, r.stdout + r.stderr);
@@ -405,4 +441,17 @@ real('a real shot: an SVG at its own size, and fitted to a size asked for', { ti
   assert.deepEqual([own.shots[0].pxWidth, own.shots[0].pxHeight], [64, 32]);
   const big = await cli(['mark.svg', '--sizes', '800x600', '-o', 'svg-big', '--wait', '8']);
   assert.deepEqual([big.shots[0].pxWidth, big.shots[0].pxHeight], [800, 600]);
+});
+
+real('a sign-in that shows no sign of having worked is not called signed in', { timeout: 180000 }, async () => {
+  const s = await loginServer();
+  try {
+    for (const [name, password, signedIn] of [['unsure-wrong', 'not the one', false], ['unsure-right', SECRET, true]]) {
+      const login = json(`${name}.json`, { url: `${s.origin}/login`, fields: { user: 'someone', password }, submit: 'button' });
+      const r = await cli([`${s.origin}/private`, '--login', login, '-o', name, '--wait', '8']);
+      assert.equal(r.status, 0, r.stdout + r.stderr);
+      assert.deepEqual([r.shots[0].signedIn, r.shots[0].warnings.some((x) => x.id === 'login-unconfirmed')], [signedIn, !signedIn], name);
+      assert.ok(!(r.stdout + r.stderr).includes('not the one'));
+    }
+  } finally { await s.close(); }
 });

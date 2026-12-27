@@ -82,6 +82,9 @@ contextBridge.exposeInMainWorld('justshots', {
   pickPages: () => ipcRenderer.invoke('pick-pages'),
   resolve: (request) => ipcRenderer.invoke('resolve', request),
   forget: (slot) => ipcRenderer.invoke('forget', slot),
+  // The typed boxes, held by main across a language switch.
+  keepTyped: (typed) => ipcRenderer.invoke('keep-typed', typed),
+  takeTyped: () => ipcRenderer.invoke('take-typed'),
   shoot: (request) => ipcRenderer.invoke('shoot', request),
   shootAgain: () => ipcRenderer.invoke('shoot-again'),
   cancel: () => ipcRenderer.invoke('cancel'),

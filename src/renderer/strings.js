@@ -92,7 +92,6 @@
   "Dark": "Oscuro",
   "Done": "Listo",
   "Done.": "Listo.",
-  "Double-click to put it back to 0": "Doble clic para volver a 0",
   "Drop a video or a folder here": "Suelta aquí un video o una carpeta",
   "Drop it here": "Suéltalo aquí",
   "Drop to use these instead": "Suelta para usar estos en su lugar",
@@ -447,6 +446,7 @@
   "Half way down": "A la mitad",
   "How far down the page": "Hasta dónde bajar en la página",
   "In {folder}": "En {folder}",
+  "it is a download, not a page": "es una descarga, no una página",
   "it never arrived": "nunca llegó",
   "It stopped waiting for {input} ({reason}) and took the shot anyway.": "Dejó de esperar a {input} ({reason}) e hizo la captura de todos modos.",
   "It waits for the page and its fonts to load and the network to go quiet. If that takes longer, it takes the picture anyway and says so. A change a script makes on a timer is not waited for.": "Espera a que se carguen la página y sus fuentes y a que la red quede en calma. Si tarda más, hace la captura de todos modos y lo indica. No espera a los cambios que un script hace con un temporizador.",
@@ -533,7 +533,12 @@
    "many": "Se dejó de esperar tras {n} segundos: la página no avisó de que estaba lista. La captura muestra la página tal como estaba entonces.",
    "other": "Se dejó de esperar tras {n} segundos: la página no avisó de que estaba lista. La captura muestra la página tal como estaba entonces."
   },
-  "Stopped. Pictures already saved were kept.": "Detenido. Se conservaron las capturas ya guardadas.",
+  "Stopped. {n} file was saved in {folder}.|Stopped. {n} files were saved in {folder}.": {
+   "one": "Detenido. Se guardó {n} archivo en {folder}.",
+   "many": "Detenido. Se guardaron {n} archivos en {folder}.",
+   "other": "Detenido. Se guardaron {n} archivos en {folder}."
+  },
+  "Stopped. Nothing was written.": "Detenido. No se guardó nada.",
   "Tablet": "Tableta",
   "Take some pictures first.": "Primero haz algunas capturas.",
   "Take the pictures": "Hacer las capturas",
@@ -590,6 +595,7 @@
    "other": "Hay {n} páginas arriba."
   },
   "There is no internet connection.": "No hay conexión a internet.",
+  "there is no page to show, as with a download or an empty reply": "no hay ninguna página que mostrar, como ocurre con una descarga o una respuesta vacía",
   "There is nothing at {file}.": "No hay nada en {file}.",
   "There is nothing there to pick. Click on the page itself.": "No hay nada que elegir ahí. Haz clic en la propia página.",
   "There is nothing to draw with.": "No hay nada con qué dibujar.",
@@ -716,7 +722,6 @@
   "Dark": "Escuro",
   "Done": "Concluído",
   "Done.": "Pronto.",
-  "Double-click to put it back to 0": "Clique duas vezes para voltar a 0",
   "Drop a video or a folder here": "Solte um vídeo ou uma pasta aqui",
   "Drop it here": "Solte aqui",
   "Drop to use these instead": "Solte para usar estes no lugar",
@@ -1071,6 +1076,7 @@
   "Half way down": "A meio",
   "How far down the page": "Até onde descer na página",
   "In {folder}": "Em {folder}",
+  "it is a download, not a page": "é um download, não uma página",
   "it never arrived": "nunca chegou",
   "It stopped waiting for {input} ({reason}) and took the shot anyway.": "Parou de esperar por {input} ({reason}) e capturou mesmo assim.",
   "It waits for the page and its fonts to load and the network to go quiet. If that takes longer, it takes the picture anyway and says so. A change a script makes on a timer is not waited for.": "Ele espera a página e as fontes carregarem e a rede ficar em silêncio. Se demorar mais, captura a imagem mesmo assim e avisa. Mudanças que um script faz com um temporizador não são aguardadas.",
@@ -1157,7 +1163,12 @@
    "many": "Espera interrompida após {n} segundos: a página não avisou que estava pronta. A imagem mostra a página como estava nesse momento.",
    "other": "Espera interrompida após {n} segundos: a página não avisou que estava pronta. A imagem mostra a página como estava nesse momento."
   },
-  "Stopped. Pictures already saved were kept.": "Parado. As imagens já salvas foram mantidas.",
+  "Stopped. {n} file was saved in {folder}.|Stopped. {n} files were saved in {folder}.": {
+   "one": "Interrompido. {n} arquivo foi salvo em {folder}.",
+   "many": "Interrompido. {n} arquivos foram salvos em {folder}.",
+   "other": "Interrompido. {n} arquivos foram salvos em {folder}."
+  },
+  "Stopped. Nothing was written.": "Interrompido. Nada foi salvo.",
   "Tablet": "Tablet",
   "Take some pictures first.": "Capture algumas imagens primeiro.",
   "Take the pictures": "Capturar as imagens",
@@ -1214,6 +1225,7 @@
    "other": "Há {n} páginas acima."
   },
   "There is no internet connection.": "Não há conexão com a internet.",
+  "there is no page to show, as with a download or an empty reply": "não há página para mostrar, como acontece com um download ou uma resposta vazia",
   "There is nothing at {file}.": "Não há nada em {file}.",
   "There is nothing there to pick. Click on the page itself.": "Não há nada ali para escolher. Clique na própria página.",
   "There is nothing to draw with.": "Não há nada com que desenhar.",
@@ -1340,7 +1352,6 @@
   "Dark": "Sombre",
   "Done": "Terminé",
   "Done.": "Terminé.",
-  "Double-click to put it back to 0": "Double-cliquez pour revenir à 0",
   "Drop a video or a folder here": "Déposez une vidéo ou un dossier ici",
   "Drop it here": "Déposez-le ici",
   "Drop to use these instead": "Déposez-les pour les utiliser à la place",
@@ -1695,6 +1706,7 @@
   "Half way down": "À mi-hauteur",
   "How far down the page": "Jusqu'où descendre dans la page",
   "In {folder}": "Dans {folder}",
+  "it is a download, not a page": "c'est un téléchargement, pas une page",
   "it never arrived": "jamais reçu",
   "It stopped waiting for {input} ({reason}) and took the shot anyway.": "L'attente de {input} a été interrompue ({reason}) et la capture a quand même été réalisée.",
   "It waits for the page and its fonts to load and the network to go quiet. If that takes longer, it takes the picture anyway and says so. A change a script makes on a timer is not waited for.": "L'app attend que la page et ses polices soient chargées et que le réseau se calme. Si cela dure plus longtemps, la capture est faite quand même et c'est signalé. Les changements faits par un script avec un minuteur ne sont pas attendus.",
@@ -1781,7 +1793,12 @@
    "many": "Attente arrêtée après {n} secondes : la page n'avait pas signalé qu'elle était prête. La capture montre la page à ce moment-là.",
    "other": "Attente arrêtée après {n} secondes : la page n'avait pas signalé qu'elle était prête. La capture montre la page à ce moment-là."
   },
-  "Stopped. Pictures already saved were kept.": "Arrêté. Les captures déjà enregistrées ont été conservées.",
+  "Stopped. {n} file was saved in {folder}.|Stopped. {n} files were saved in {folder}.": {
+   "one": "Arrêté. {n} fichier a été enregistré dans {folder}.",
+   "many": "Arrêté. {n} fichiers ont été enregistrés dans {folder}.",
+   "other": "Arrêté. {n} fichiers ont été enregistrés dans {folder}."
+  },
+  "Stopped. Nothing was written.": "Arrêté. Aucun fichier n'a été enregistré.",
   "Tablet": "Tablette",
   "Take some pictures first.": "Faites d'abord quelques captures.",
   "Take the pictures": "Faire les captures",
@@ -1838,6 +1855,7 @@
    "other": "Il y a {n} pages ci-dessus."
   },
   "There is no internet connection.": "Aucune connexion Internet.",
+  "there is no page to show, as with a download or an empty reply": "il n'y a pas de page à afficher, comme pour un téléchargement ou une réponse vide",
   "There is nothing at {file}.": "Rien à l'emplacement {file}.",
   "There is nothing there to pick. Click on the page itself.": "Il n'y a rien à choisir là. Cliquez sur la page elle-même.",
   "There is nothing to draw with.": "Aucun outil pour dessiner l'image.",
@@ -1954,7 +1972,6 @@
   "Dark": "Dunkel",
   "Done": "Fertig",
   "Done.": "Fertig.",
-  "Double-click to put it back to 0": "Doppelklicken, um auf 0 zurückzusetzen",
   "Drop a video or a folder here": "Video oder Ordner hier ablegen",
   "Drop it here": "Hier ablegen",
   "Drop to use these instead": "Loslassen, um stattdessen diese zu verwenden",
@@ -2288,6 +2305,7 @@
   "Half way down": "Halb weit unten",
   "How far down the page": "Wie weit unten auf der Seite",
   "In {folder}": "In {folder}",
+  "it is a download, not a page": "es ist ein Download, keine Seite",
   "it never arrived": "kam nie an",
   "It stopped waiting for {input} ({reason}) and took the shot anyway.": "Das Warten auf {input} wurde beendet ({reason}) und das Bild trotzdem aufgenommen.",
   "It waits for the page and its fonts to load and the network to go quiet. If that takes longer, it takes the picture anyway and says so. A change a script makes on a timer is not waited for.": "Es wird gewartet, bis die Seite und ihre Schriften geladen sind und das Netzwerk ruhig ist. Dauert das länger, wird das Bild trotzdem aufgenommen und darauf hingewiesen. Auf zeitgesteuerte Änderungen durch ein Skript wird nicht gewartet.",
@@ -2368,7 +2386,11 @@
    "one": "Warten nach {n} Sekunde beendet: Die Seite hatte sich nicht als bereit gemeldet. Das Bild zeigt die Seite zu diesem Zeitpunkt.",
    "other": "Warten nach {n} Sekunden beendet: Die Seite hatte sich nicht als bereit gemeldet. Das Bild zeigt die Seite zu diesem Zeitpunkt."
   },
-  "Stopped. Pictures already saved were kept.": "Abgebrochen. Bereits gespeicherte Bilder wurden behalten.",
+  "Stopped. {n} file was saved in {folder}.|Stopped. {n} files were saved in {folder}.": {
+   "one": "Angehalten. {n} Datei wurde in {folder} gespeichert.",
+   "other": "Angehalten. {n} Dateien wurden in {folder} gespeichert."
+  },
+  "Stopped. Nothing was written.": "Angehalten. Es wurde nichts gespeichert.",
   "Tablet": "Tablet",
   "Take some pictures first.": "Nehmen Sie zuerst Bilder auf.",
   "Take the pictures": "Bilder aufnehmen",
@@ -2423,6 +2445,7 @@
    "other": "Oben stehen {n} Seiten."
   },
   "There is no internet connection.": "Es besteht keine Internetverbindung.",
+  "there is no page to show, as with a download or an empty reply": "es gibt keine Seite zum Anzeigen, etwa bei einem Download oder einer leeren Antwort",
   "There is nothing at {file}.": "Unter {file} gibt es nichts.",
   "There is nothing there to pick. Click on the page itself.": "Dort gibt es nichts zum Auswählen. Klicken Sie auf die Seite selbst.",
   "There is nothing to draw with.": "Es ist nichts da, womit gezeichnet werden kann.",
@@ -2529,7 +2552,6 @@
   "Dark": "ダーク",
   "Done": "完了",
   "Done.": "完了しました。",
-  "Double-click to put it back to 0": "ダブルクリックで0に戻ります",
   "Drop a video or a folder here": "動画またはフォルダをここにドロップ",
   "Drop it here": "ここにドロップ",
   "Drop to use these instead": "ドロップしてこちらに切り替え",
@@ -2842,6 +2864,7 @@
   "Half way down": "半分下",
   "How far down the page": "ページをどこまで下げるか",
   "In {folder}": "{folder}内",
+  "it is a download, not a page": "ページではなくダウンロードです",
   "it never arrived": "届きませんでした",
   "It stopped waiting for {input} ({reason}) and took the shot anyway.": "{input}の待機を打ち切り（{reason}）、そのまま撮影しました。",
   "It waits for the page and its fonts to load and the network to go quiet. If that takes longer, it takes the picture anyway and says so. A change a script makes on a timer is not waited for.": "ページとフォントの読み込みが終わり、ネットワークの通信が落ち着くまで待ちます。それ以上かかる場合はそのまま撮影し、その旨を表示します。スクリプトがタイマーで行う変更は待ちません。",
@@ -2916,7 +2939,10 @@
   "Stopped waiting after {n} second, the page had not said it was ready. The picture is the page as it was then.|Stopped waiting after {n} seconds, the page had not said it was ready. The picture is the page as it was then.": {
    "other": "{n}秒待ちましたが、ページから準備完了の合図がなかったため待機を止めました。画像はその時点のページです。"
   },
-  "Stopped. Pictures already saved were kept.": "停止しました。保存済みの画像はそのまま残っています。",
+  "Stopped. {n} file was saved in {folder}.|Stopped. {n} files were saved in {folder}.": {
+   "other": "停止しました。{folder}に{n}個のファイルを保存しました。"
+  },
+  "Stopped. Nothing was written.": "停止しました。ファイルは何も保存されていません。",
   "Tablet": "タブレット",
   "Take some pictures first.": "先に撮影してください。",
   "Take the pictures": "撮影する",
@@ -2969,6 +2995,7 @@
    "other": "上のページ：{n}件。"
   },
   "There is no internet connection.": "インターネットに接続されていません。",
+  "there is no page to show, as with a download or an empty reply": "ダウンロードや空の応答などのため、表示するページがありません",
   "There is nothing at {file}.": "{file}には何もありません。",
   "There is nothing there to pick. Click on the page itself.": "そこには選べるものがありません。ページそのものをクリックしてください。",
   "There is nothing to draw with.": "描画に使えるブラウザがありません。",

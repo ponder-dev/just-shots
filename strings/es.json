@@ -2,11 +2,10 @@
   "_about": {
     "language": "Spanish (neutral, for Spain and Latin America)",
     "machine": true,
-    "date": "2026-12-23",
-    "run": 136,
+    "date": "2026-12-26",
+    "run": 160,
     "glossary": 2,
-    "note": "Machine translated, checked back by a second reading. Corrections welcome.",
-    "reused": 1
+    "note": "Machine translated, checked back by a second reading. Corrections welcome."
   },
   "--compare needs as many pages as there are inputs: {given} given, {other} to compare with.": "--compare necesita tantas páginas como entradas: {given} indicadas, {other} para comparar.",
   "--fill takes a selector, an equals sign and the text, like #name=Ada.": "--fill necesita un selector, un signo igual y el texto, como #name=Ada.",
@@ -243,6 +242,7 @@
   "Half way down": "A la mitad",
   "How far down the page": "Hasta dónde bajar en la página",
   "In {folder}": "En {folder}",
+  "it is a download, not a page": "es una descarga, no una página",
   "it never arrived": "nunca llegó",
   "It stopped waiting for {input} ({reason}) and took the shot anyway.": "Dejó de esperar a {input} ({reason}) e hizo la captura de todos modos.",
   "It waits for the page and its fonts to load and the network to go quiet. If that takes longer, it takes the picture anyway and says so. A change a script makes on a timer is not waited for.": "Espera a que se carguen la página y sus fuentes y a que la red quede en calma. Si tarda más, hace la captura de todos modos y lo indica. No espera a los cambios que un script hace con un temporizador.",
@@ -329,7 +329,12 @@
     "many": "Se dejó de esperar tras {n} segundos: la página no avisó de que estaba lista. La captura muestra la página tal como estaba entonces.",
     "other": "Se dejó de esperar tras {n} segundos: la página no avisó de que estaba lista. La captura muestra la página tal como estaba entonces."
   },
-  "Stopped. Pictures already saved were kept.": "Detenido. Se conservaron las capturas ya guardadas.",
+  "Stopped. {n} file was saved in {folder}.|Stopped. {n} files were saved in {folder}.": {
+    "one": "Detenido. Se guardó {n} archivo en {folder}.",
+    "many": "Detenido. Se guardaron {n} archivos en {folder}.",
+    "other": "Detenido. Se guardaron {n} archivos en {folder}."
+  },
+  "Stopped. Nothing was written.": "Detenido. No se guardó nada.",
   "Tablet": "Tableta",
   "Take some pictures first.": "Primero haz algunas capturas.",
   "Take the pictures": "Hacer las capturas",
@@ -386,6 +391,7 @@
     "other": "Hay {n} páginas arriba."
   },
   "There is no internet connection.": "No hay conexión a internet.",
+  "there is no page to show, as with a download or an empty reply": "no hay ninguna página que mostrar, como ocurre con una descarga o una respuesta vacía",
   "There is nothing at {file}.": "No hay nada en {file}.",
   "There is nothing there to pick. Click on the page itself.": "No hay nada que elegir ahí. Haz clic en la propia página.",
   "There is nothing to draw with.": "No hay nada con qué dibujar.",

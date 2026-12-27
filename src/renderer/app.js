@@ -201,6 +201,8 @@ async function dropped(files) {
   }
 }
 
+const errorLine = (e) => (e.input ? `${e.input}: ${e.message}` : e.message);
+
 async function resolveInto(slot, request) {
   let out;
   try {
@@ -216,7 +218,7 @@ async function resolveInto(slot, request) {
     return true;
   }
   if (!out.targets.length) {
-    start.error(out.errors.length ? out.errors[0].message : t('There was nothing there to take a picture of.'));
+    start.error(out.errors.length ? out.errors.slice(0, 20).map(errorLine).join(' ') : t('There was nothing there to take a picture of.'));
     return false;
   }
   start.error('');
@@ -251,7 +253,7 @@ function landed(out) {
   notes.replaceChildren();
   for (const e of out.errors || []) {
     const li = make('li', 'warn');
-    li.append(Kit.icon('warning'), document.createTextNode(`${e.input ? e.input + ': ' : ''}${e.message}`));
+    li.append(Kit.icon('warning'), document.createTextNode(errorLine(e)));
     notes.append(li);
   }
   // A new set of pages makes the old other versions wrong.
@@ -606,7 +608,7 @@ function drawCompareState(out) {
       t('They need to match.'),
       ...(bad ? [tn(bad, '{n} line could not be read.', '{n} lines could not be read.')] : []),
     ];
-  say.textContent = sentences.join(' ');
+  say.textContent = [...sentences, ...(out.errors || []).slice(0, 20).map(errorLine)].join(' ');
 }
 
 /* --- the left column's words: the choices that say a sentence of their own ---------- */
@@ -650,7 +652,7 @@ function drawFetched() {
   }
   // Each page once: its address, what it loaded from the network, and when.
   const seen = new Map();
-  for (const s of view.shots) if (!seen.has(s.input) && s.requests && (s.requests.total || s.requests.hosts.length)) seen.set(s.input, s);
+  for (const s of view.shots) if (!seen.has(s.page) && s.requests && (s.requests.total || s.requests.hosts.length)) seen.set(s.page, s);
   const pages = [...seen.values()];
   if (!pages.length) { line.textContent = t('Read from this computer. Nothing was fetched.'); return; }
   const loaded = pages.reduce((n, s) => n + Math.max(0, (s.requests.total || 0) - 1), 0);
@@ -693,10 +695,12 @@ function drawPlan(p) {
   el('plan-count').textContent = tn(total, '{n} file', '{n} files');
   const byPage = new Map();
   for (const s of p.shots) {
-    if (!byPage.has(s.input)) byPage.set(s.input, []);
-    byPage.get(s.input).push(s);
+    const key = s.target.page;
+    if (!byPage.has(key)) byPage.set(key, []);
+    byPage.get(key).push(s);
   }
-  for (const [input, list] of byPage) {
+  for (const list of byPage.values()) {
+    const input = list[0].input;
     const sec = make('section', 'sh-plan-page');
     sec.append(make('h3', '', /^https?:/i.test(input) ? bare(input) : leaf(input)));
     const grid = make('div', 'sh-plan-grid');
@@ -854,7 +858,7 @@ el('change-settings').addEventListener('click', () => backToSetup());
 function finish(out) {
   if (out.ok && out.canceled) { backToSetup(); return; }
   if (!out.ok) {
-    if (out.code === 'cancelled') { run.reset(); backToSetup(); el('note').textContent = t('Stopped. Pictures already saved were kept.'); return; }
+    if (out.code === 'cancelled') { run.reset(); backToSetup(); el('note').textContent = out.saved ? tn(out.saved, 'Stopped. {n} file was saved in {folder}.', 'Stopped. {n} files were saved in {folder}.', { folder: out.folder }) : t('Stopped. Nothing was written.'); return; }
     setView('running');
     run.failed(out.message || t('The pictures could not be taken.'));
     el('results').hidden = true;
@@ -879,7 +883,8 @@ function showResults() {
   const shots = view.shots || [];
   const composites = view.composites || [];
   const failed = view.failed || [];
-  const total = P.savedCount(view);
+  // Taken again, the earlier pictures were there already; otherwise everything here was just written.
+  const total = view.again ? P.savedCount(view) : shots.length + composites.length;
 
   setView('results');
   if (shots.length) belt.made(view.folder);   // in a flow, the folder of pictures in the flow's folder wakes Done up
@@ -930,7 +935,7 @@ function drawNotes() {
   for (const s of view.skipped || []) add('warn', 'warning', t('{input}, {size}: {reason}', { input: s.input, size: sizeName(s.size), reason: s.reason || t('skipped, because the other picture of its pair could not be taken') }));
   const said = new Set();
   for (const w of view.warnings || []) {
-    const key = `${w.id}|${w.input}`;
+    const key = `${w.id}|${w.page}`;
     if (said.has(key)) continue;
     said.add(key);
     add('warn', 'warning', w.message);
@@ -1048,13 +1053,14 @@ function drawShots() {
   // The pictures, by page.
   const byPage = new Map();
   for (const s of shots) {
-    const key = s.input;
+    const key = s.page;
     if (!byPage.has(key)) byPage.set(key, []);
     byPage.get(key).push(s);
   }
   const g2 = make('div', 'sh-pages');
-  for (const [input, list] of byPage) {
+  for (const list of byPage.values()) {
     const first = list[0];
+    const input = first.input;
     const sec = make('section', 'sh-page');
     const name = first.title || (/^https?:/i.test(input) ? hostOf(first.finalUrl || input) : leaf(input));
     sec.append(make('h3', '', name));
@@ -1385,14 +1391,14 @@ function showTab(name) {
  * "Take them again" needs.
  */
 function keepForSwitch() {
+  api.keepTyped({ text: lines.value, compare: el('compare-text').value });
   settings.set('carry', {
     tab: sideTab,
-    text: lines.value,
     pages: targets.length > 0,
     part: partCss.value,
     waitFor: waitCss.value,
     files: pickedFiles,
-    compare: compareOn.checked ? { text: el('compare-text').value, files: compareFiles } : null,
+    compare: compareOn.checked ? { files: compareFiles } : null,
     view: app.dataset.view === 'results' ? view : null,
   });
 }
@@ -1401,21 +1407,22 @@ async function restore() {
   const carry = settings.get('carry');
   settings.set('carry', {});
   if (carry && typeof carry.tab === 'string') showTab(carry.tab);
-  if (!carry || typeof carry.text !== 'string') return;
+  const typed = await api.takeTyped();
+  if (!carry || !typed) return;
   const strings = (list) => (Array.isArray(list) ? list.filter((f) => typeof f === 'string') : []);
-  lines.value = carry.text;
+  lines.value = typed.text;
   if (typeof carry.part === 'string') partCss.value = carry.part.slice(0, 1000);
   if (typeof carry.waitFor === 'string') waitCss.value = carry.waitFor.slice(0, 1000);
   drawCount();
   if (!carry.pages) return;
   try {
-    if (!await resolveInto('main', { text: carry.text, files: strings(carry.files) })) return;
-    if (carry.compare && typeof carry.compare.text === 'string') {
+    if (!await resolveInto('main', { text: typed.text, files: strings(carry.files) })) return;
+    if (carry.compare) {
       compareOn.checked = true;
       el('compare-box').hidden = false;
-      el('compare-text').value = carry.compare.text;
+      el('compare-text').value = typed.compare;
       compareFiles = strings(carry.compare.files);
-      await resolveInto('compare', { text: carry.compare.text, files: compareFiles });
+      await resolveInto('compare', { text: typed.compare, files: compareFiles });
     }
     if (carry.view && Array.isArray(carry.view.shots)) {
       view = carry.view;

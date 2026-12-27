@@ -15,7 +15,7 @@ const readline = require('node:readline');
 
 // Where an Electron for the shooter comes from, in order: JUSTSHOTS_ELECTRON (a program, or the installed app,
 // which runs the shooter when asked, see main.cjs); the electron in this checkout's node_modules; the copy this
-// tool downloaded once into the user's cache folder (src/own-electron.cjs). An installed Chrome or Edge cannot
+// tool downloaded once into the user's cache folder (src/kit/own-electron.cjs). An installed Chrome or Edge cannot
 // stand in: the shooter drives Electron's own window API.
 const TOOL = 'justshots';
 const pins = () => require('./electron-pins.json');
@@ -59,7 +59,7 @@ function findElectron() {
   if (named) return fs.existsSync(named) ? named : null;
   const installed = installedElectron();
   if (installed && runsHere(installed)) return installed;
-  try { return require('./own-electron.cjs').findCached({ tool: TOOL, pins: pins() }); } catch (e) { return null; }
+  try { return require('./kit/own-electron.cjs').findCached({ tool: TOOL, pins: pins() }); } catch (e) { return null; }
 }
 
 // Like findElectron, and gets the browser once when there is none. `onFetch({ browser, sizeMB, folder })` is called once before a download; the caller prints.
@@ -69,7 +69,7 @@ async function obtainElectron({ onFetch = null } = {}) {
   const named = process.env.JUSTSHOTS_ELECTRON;
   if (named) throw fail('no-electron', `JUSTSHOTS_ELECTRON is set to ${named}, and there is nothing there. Point it at an Electron program, or unset it.`);
   try {
-    return await require('./own-electron.cjs').ensure({ tool: TOOL, product: 'Just Shots', pins: pins(), onFetch });
+    return await require('./kit/own-electron.cjs').ensure({ tool: TOOL, product: 'Just Shots', pins: pins(), onFetch });
   } catch (e) {
     if (process.platform === 'linux' && e && e.code === 'no-electron') {
       const installed = installedElectron();

@@ -40,7 +40,7 @@ const OPTIONS = [
   { flags: ['--storage'], name: 'storage', metavar: 'file.json', type: 'path', default: null, help: 'a JSON file of localStorage keys, {"key": "value"}, set before the page\'s own scripts run (a saved game, a chosen theme). The file is read here and its contents are never printed or written to the results. Set for every shot; see --storage-light and --storage-dark for a page that keeps its theme here.' },
   { flags: ['--storage-light'], name: 'storage-light', metavar: 'file.json', type: 'path', default: null, help: 'like --storage, but only for the light shots, set after --storage so it wins. For a site that keeps its own theme in localStorage: {"theme": "light"} here and {"theme": "dark"} in --storage-dark, with --both, gives one of each.' },
   { flags: ['--storage-dark'], name: 'storage-dark', metavar: 'file.json', type: 'path', default: null, help: 'like --storage, but only for the dark shots (--dark or --both). A file is named by the theme the page actually showed, not the one asked for: when --storage, --storage-light, --storage-dark or --session is given, the picture is judged light or dark by its background and named so, with a note when that is not what was asked.' },
-  { flags: ['--session'], name: 'session', metavar: 'file.json', type: 'path', default: null, help: 'sign in from a saved session in a file, never on the command line: {"cookies": [{"name", "value", "domain", "path", "secure", "httpOnly", "sameSite", "expires"}], "storage": {"key": "value"}}. Playwright\'s storageState file works as it is. Cookies go only to the hosts they name (or the page\'s own host when they name none). The page given with --compare gets no session, and storage is set only on the page\'s own address, not after a redirect elsewhere. The file is secret: its contents are never printed, logged or written to the results. Keep it readable by you alone.' },
+  { flags: ['--session'], name: 'session', metavar: 'file.json', type: 'path', default: null, help: 'sign in from a saved session in a file, never on the command line: {"cookies": [{"name", "value", "domain", "path", "secure", "httpOnly", "sameSite", "expires"}], "storage": {"key": "value"}}. Playwright\'s storageState file works as it is. Cookies go only to the hosts they name (or the first page\'s site when they name none). The page given with --compare gets no session, and storage is set only on the first page\'s site, not after a redirect elsewhere. The file is secret: its contents are never printed, logged or written to the results. Keep it readable by you alone.' },
   { flags: ['--mark'], name: 'mark', metavar: 'text', type: 'string', default: null, help: 'put a short label (80 characters) in the top left corner of each picture, drawn on the page so it is in the picture.' },
   { flags: ['--mark-at'], name: 'mark-at', metavar: 'css', type: 'string', default: null, help: 'with --mark: put the label at the first match of this CSS selector instead, and outline that element. If nothing matches, the label goes in the corner and a note says so.' },
   { flags: ['--hide'], name: 'hide', metavar: 'css', type: 'string', default: null, help: 'hide everything that matches this CSS selector before the shot (a dev badge, a feedback button, a cookie bar), also what appears later. Repeat the flag for more.' },
@@ -185,7 +185,8 @@ function parseArgs(argv) {
   if (p.allow.length && p.offline) throw new UsageError('--allow and --offline do not go together: offline loads no public host at all.');
   // The folder when -o is not given: "shots" here, or the family's name beside a local page.
   if (!p.outGiven) {
-    const name = plan.outputFolderName(p.folderName, p.inputs[0], switches.FOLDER_WORD);
+    // A folder named as "." is still called by its own name.
+    const name = plan.outputFolderName(p.folderName, fs.existsSync(p.inputs[0]) ? path.resolve(p.inputs[0]) : p.inputs[0], switches.FOLDER_WORD);
     if (name !== switches.FOLDER_WORD) {
       const first = path.resolve(p.inputs[0].replace(/^file:\/\//i, ''));
       const beside = path.dirname(first);
@@ -275,10 +276,12 @@ function loadSession(file) {
 
 /* --- reporting --------------------------------------------------------- */
 
+const { shown } = engine;
+
 const report = {
   on: false,
   counts: { results: 0, skipped: 0, failed: 0 },
-  line(object) { if (this.on) process.stdout.write(`${JSON.stringify(object)}\n`); },
+  line(object) { if (this.on) process.stdout.write(`${JSON.stringify(shown(object))}\n`); },
   result(object) { this.counts.results++; this.line({ type: 'result', ok: true, ...object }); },
   error(code, message, extra = {}) { this.counts.failed++; this.line({ type: 'error', ok: false, code, message, ...extra }); },
   // The last line carries the keys every tool of the family shares (tool, version, input,
@@ -292,10 +295,35 @@ const report = {
 const running = { ctl: null, signal: null };
 
 function many(n, one, plural = `${one}s`) { return `${n} ${n === 1 ? one : plural}`; }
+function stoppedLine(saved, folder) { return saved ? `Stopped. ${many(saved, 'file was', 'files were')} saved in ${plan.shownText(folder)}.` : 'Stopped. Nothing was written.'; }
 function say(p, text) { if (!p.quiet && !p.json) process.stderr.write(`${text}\n`); }
 
 function readStdin() {
   try { return fs.readFileSync(0, 'utf8'); } catch (e) { return ''; }
+}
+
+/** The lines and the shared keys for what a run made. */
+function tell(result) {
+  for (const s of result.shots) {
+    const warnings = result.warnings.filter((w) => w.file === s.file).map(({ id, message }) => ({ id, message }));
+    report.result({ action: 'shot', file: s.file, path: path.join(result.folder, s.file), input: s.input, finalUrl: s.finalUrl, title: s.title, status: s.status, size: { id: s.size, width: s.width, height: s.height, ratio: s.ratio }, scheme: s.scheme, asked: s.asked, browser: s.browser, full: s.full, pxWidth: s.pxWidth, pxHeight: s.pxHeight, bytes: s.bytes, settled: s.settled, truncated: s.truncated, requests: s.requests, pageErrors: s.pageErrors, crop: s.crop, scroll: s.scroll, pair: s.pair, hide: s.hide, steps: s.steps, signedIn: s.signedIn, touch: s.touch, reducedMotion: s.reducedMotion, phoneFrame: s.phoneFrame, warnings });
+  }
+  for (const c of result.composites) report.result({ action: c.kind, file: c.file, path: path.join(result.folder, c.file), bytes: c.bytes, of: c.of });
+  // The shared keys: every picture and composite as an output, every page that was loaded from
+  // the network as fetched (a local page fetches nothing), every note as a warning with a stable code.
+  for (const s of result.shots) report.summary.outputs.push({ path: path.join(result.folder, s.file), kind: 'shot', bytes: s.bytes, size: s.size, scheme: s.scheme, browser: s.browser, full: s.full, pxWidth: s.pxWidth, pxHeight: s.pxHeight });
+  for (const c of result.composites) report.summary.outputs.push({ path: path.join(result.folder, c.file), kind: c.kind, bytes: c.bytes });
+  const seen = new Set();
+  for (const s of result.shots) {
+    if (!/^https?:/i.test(s.input) && !(s.requests && s.requests.hosts && s.requests.hosts.length)) continue;
+    if (seen.has(s.input)) continue;
+    seen.add(s.input);
+    report.summary.fetched.push({ url: s.finalUrl || s.input, bytes: null, status: s.status, requests: s.requests ? s.requests.total : 0, hosts: s.requests ? s.requests.hosts : [] });
+  }
+  const noted = new Set();
+  for (const w of result.warnings) { const key = `${w.id}|${w.input}`; if (noted.has(key)) continue; noted.add(key); report.summary.warnings.push({ code: w.id, message: w.message }); }
+  for (const f of result.failed) report.error(f.code, f.message, { input: f.input, size: f.size, scheme: f.scheme, browser: f.browser });
+  report.counts.skipped = result.skipped.length;
 }
 
 async function main_(p) {
@@ -310,7 +338,7 @@ async function main_(p) {
   report.summary.input = p.inputs.length === 1 ? p.inputs[0] : p.inputs.slice();
   for (const e of errors) {
     report.error(e.code, e.message, e.input ? { input: e.input } : {});
-    process.stderr.write(`${e.code}: ${plan.shownText(e.message)}\n`);
+    process.stderr.write(`${e.code}: ${plan.shownText(engine.hidden(e.message))}\n`);
   }
   if (!first.targets.length) {
     if (errors.length && errors.every((e) => e.code === 'usage')) throw Object.assign(new UsageError(errors[0].message), { reported: true });
@@ -344,7 +372,7 @@ async function main_(p) {
     if (sheet) { report.result({ action: 'plan', file: 'contact-sheet.png' }); report.summary.outputs.push({ path: path.join(into, 'contact-sheet.png'), kind: 'sheet', planned: true }); }
     if (!p.json) {
       process.stdout.write(`${many(shots.length, 'picture')} would go into ${plan.shownText(path.resolve(p.out))}:\n`);
-      for (const s of shots) process.stdout.write(`  ${s.file}  (${plan.shownText(s.input)})\n`);
+      for (const s of shots) process.stdout.write(`  ${s.file}  (${plan.shownText(engine.hidden(s.input))})\n`);
       for (const c of compares) process.stdout.write(`  ${c.compare}\n`);
       if (sheet) process.stdout.write('  contact-sheet.png\n');
     }
@@ -361,9 +389,9 @@ async function main_(p) {
       const key = `${stage}:${percent}:${name}`;
       if (key === last) return;
       last = key;
-      process.stderr.write(`${JSON.stringify({ type: 'progress', stage, percent, name })}\n`);
+      process.stderr.write(`${JSON.stringify(shown({ type: 'progress', stage, percent, name }))}\n`);
     } else if (stage === 'load' && !p.quiet) {
-      process.stderr.write(`Shooting ${plan.shownText(name)}\n`);
+      process.stderr.write(`Shooting ${plan.shownText(engine.hidden(name))}\n`);
     }
   };
   // One plain line before a browser is fetched for the first time. On stderr only (stdout is the report),
@@ -373,36 +401,24 @@ async function main_(p) {
     const label = (plan.BROWSERS.find((b) => b.id === browser) || { label: browser }).label;
     process.stderr.write(`Just Shots needs ${label} to take these pictures. Getting it once (about ${Math.max(1, Math.round(Number(sizeMB) || 0))} MB) into ${plan.shownText(folder)}.\n`);
   };
-  const result = await engine.run(first.targets, { ...options, ctl: running.ctl, onProgress, onFetch });
-
-  for (const s of result.shots) {
-    const warnings = result.warnings.filter((w) => w.file === s.file).map(({ id, message }) => ({ id, message }));
-    report.result({ action: 'shot', file: s.file, path: path.join(result.folder, s.file), input: s.input, finalUrl: s.finalUrl, title: s.title, status: s.status, size: { id: s.size, width: s.width, height: s.height, ratio: s.ratio }, scheme: s.scheme, asked: s.asked, browser: s.browser, full: s.full, pxWidth: s.pxWidth, pxHeight: s.pxHeight, bytes: s.bytes, settled: s.settled, truncated: s.truncated, requests: s.requests, pageErrors: s.pageErrors, crop: s.crop, scroll: s.scroll, pair: s.pair, hide: s.hide, steps: s.steps, signedIn: s.signedIn, touch: s.touch, reducedMotion: s.reducedMotion, phoneFrame: s.phoneFrame, warnings });
+  let result;
+  try {
+    result = await engine.run(first.targets, { ...options, ctl: running.ctl, onProgress, onFetch });
+  } catch (err) {
+    if (err.cancelled && err.result) { tell(err.result); err.folder = err.result.folder; err.saved = err.result.shots.length + err.result.composites.length; }
+    throw err;
   }
-  for (const c of result.composites) report.result({ action: c.kind, file: c.file, path: path.join(result.folder, c.file), bytes: c.bytes, of: c.of });
-  // The shared keys: every picture and composite as an output, every page that was loaded from
-  // the network as fetched (a local page fetches nothing), every note as a warning with a stable code.
-  for (const s of result.shots) report.summary.outputs.push({ path: path.join(result.folder, s.file), kind: 'shot', bytes: s.bytes, size: s.size, scheme: s.scheme, browser: s.browser, full: s.full, pxWidth: s.pxWidth, pxHeight: s.pxHeight });
-  for (const c of result.composites) report.summary.outputs.push({ path: path.join(result.folder, c.file), kind: c.kind, bytes: c.bytes });
-  const seen = new Set();
-  for (const s of result.shots) {
-    if (!/^https?:/i.test(s.input) && !(s.requests && s.requests.hosts && s.requests.hosts.length)) continue;
-    if (seen.has(s.input)) continue;
-    seen.add(s.input);
-    report.summary.fetched.push({ url: s.finalUrl || s.input, bytes: null, status: s.status, requests: s.requests ? s.requests.total : 0, hosts: s.requests ? s.requests.hosts : [] });
-  }
-  const noted = new Set();
-  for (const w of result.warnings) { const key = `${w.id}|${w.input}`; if (noted.has(key)) continue; noted.add(key); report.summary.warnings.push({ code: w.id, message: w.message }); }
-  for (const f of result.failed) report.error(f.code, f.message, { input: f.input, size: f.size, scheme: f.scheme, browser: f.browser });
-  report.counts.skipped = result.skipped.length;
+  tell(result);
 
   if (!p.json) {
     const out = [];
     for (const s of result.shots) out.push(`  ${s.file}  ${s.pxWidth} by ${s.pxHeight}${s.settled.state === 'gave-up' ? `  (stopped waiting: ${s.settled.reason})` : ''}`);
     for (const c of result.composites) out.push(`  ${c.file}`);
-    process.stdout.write(`${many(result.shots.length, 'picture')} written to ${plan.shownText(result.folder)}\n${out.join('\n')}\n`);
-    for (const w of result.warnings) process.stdout.write(`note: ${w.message}\n`);
-    for (const f of result.failed) process.stderr.write(`${f.code}: ${plan.shownText(f.input)} at ${f.size} ${f.scheme}: ${f.message}\n`);
+    process.stdout.write(`${many(result.shots.length + result.composites.filter((c) => c.kind !== 'slider').length, 'picture')} written to ${plan.shownText(result.folder)}\n${out.join('\n')}\n`);
+    // A note that is the same for each size of a page is said once, as in the window.
+    for (const m of new Set(result.warnings.map((w) => engine.hidden(w.message)))) process.stdout.write(`note: ${m}\n`);
+    for (const s of result.skipped) process.stdout.write(`note: ${plan.shownText(engine.hidden(s.input))} at ${s.size} ${s.scheme}: ${s.reason}\n`);
+    for (const f of result.failed) process.stderr.write(`${f.code}: ${plan.shownText(engine.hidden(f.input))} at ${f.size} ${f.scheme}: ${engine.hidden(f.message)}\n`);
   }
   const flagged = result.shots.filter((s) => (s.pageErrors && s.pageErrors.length) || (s.requests.failed && s.requests.failed.length)).length;
   if (p.strict && flagged && !p.json) process.stderr.write(`strict: ${many(flagged, 'picture')} with page errors or failed requests.\n`);
@@ -537,7 +553,7 @@ async function main(argv) {
     process.on(signal, () => {
       running.signal = code;
       if (running.ctl) running.ctl.cancel();
-      else { report.error('cancelled', 'Stopped.'); report.done(code); process.exit(code); }
+      else { process.stderr.write(`${stoppedLine(0)}\n`); report.error('cancelled', stoppedLine(0)); report.done(code); process.exit(code); }
     });
   }
 
@@ -552,19 +568,22 @@ async function main(argv) {
   } catch (err) {
     if (err.cancelled || running.signal) {
       exit = running.signal || 130;
-      report.error('cancelled', 'Stopped.');
+      const line = stoppedLine(err.saved, err.folder);
+      process.stderr.write(`${line}\n`);
+      report.error('cancelled', line);
+      if (err.folder) extra = { folder: err.folder };
     } else if (err instanceof UsageError || err.code === 'usage') {
       exit = 2;
       if (!err.reported) {
         report.error('usage', err.message);
-        process.stderr.write(`usage: ${err.message}\n`);
+        process.stderr.write(`usage: ${engine.hidden(err.message)}\n`);
       }
     } else {
       exit = 1;
       const code = ['missing', 'unreadable', 'no-electron', 'no-browser', 'blocked', 'export-failed', 'load-failed', 'capture-failed'].includes(err.code) ? err.code : 'failed';
       if (!err.reported) {
         report.error(code, sentence(err));
-        process.stderr.write(`${code}: ${sentence(err)}\n`);
+        process.stderr.write(`${code}: ${engine.hidden(sentence(err))}\n`);
       }
     }
   }

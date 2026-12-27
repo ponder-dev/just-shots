@@ -2,11 +2,10 @@
   "_about": {
     "language": "Japanese",
     "machine": true,
-    "date": "2026-12-23",
-    "run": 137,
+    "date": "2026-12-26",
+    "run": 160,
     "glossary": 2,
-    "note": "Machine translated, checked back by a second reading. Corrections welcome.",
-    "reused": 1
+    "note": "Machine translated, checked back by a second reading. Corrections welcome."
   },
   "--compare needs as many pages as there are inputs: {given} given, {other} to compare with.": "--compareには入力と同じ数のページが必要です（指定：{given}、比較対象：{other}）。",
   "--fill takes a selector, an equals sign and the text, like #name=Ada.": "--fillには、#name=Adaのように、セレクタ、等号、テキストを続けて指定します。",
@@ -209,6 +208,7 @@
   "Half way down": "半分下",
   "How far down the page": "ページをどこまで下げるか",
   "In {folder}": "{folder}内",
+  "it is a download, not a page": "ページではなくダウンロードです",
   "it never arrived": "届きませんでした",
   "It stopped waiting for {input} ({reason}) and took the shot anyway.": "{input}の待機を打ち切り（{reason}）、そのまま撮影しました。",
   "It waits for the page and its fonts to load and the network to go quiet. If that takes longer, it takes the picture anyway and says so. A change a script makes on a timer is not waited for.": "ページとフォントの読み込みが終わり、ネットワークの通信が落ち着くまで待ちます。それ以上かかる場合はそのまま撮影し、その旨を表示します。スクリプトがタイマーで行う変更は待ちません。",
@@ -283,7 +283,10 @@
   "Stopped waiting after {n} second, the page had not said it was ready. The picture is the page as it was then.|Stopped waiting after {n} seconds, the page had not said it was ready. The picture is the page as it was then.": {
     "other": "{n}秒待ちましたが、ページから準備完了の合図がなかったため待機を止めました。画像はその時点のページです。"
   },
-  "Stopped. Pictures already saved were kept.": "停止しました。保存済みの画像はそのまま残っています。",
+  "Stopped. {n} file was saved in {folder}.|Stopped. {n} files were saved in {folder}.": {
+    "other": "停止しました。{folder}に{n}個のファイルを保存しました。"
+  },
+  "Stopped. Nothing was written.": "停止しました。ファイルは何も保存されていません。",
   "Tablet": "タブレット",
   "Take some pictures first.": "先に撮影してください。",
   "Take the pictures": "撮影する",
@@ -336,6 +339,7 @@
     "other": "上のページ：{n}件。"
   },
   "There is no internet connection.": "インターネットに接続されていません。",
+  "there is no page to show, as with a download or an empty reply": "ダウンロードや空の応答などのため、表示するページがありません",
   "There is nothing at {file}.": "{file}には何もありません。",
   "There is nothing there to pick. Click on the page itself.": "そこには選べるものがありません。ページそのものをクリックしてください。",
   "There is nothing to draw with.": "描画に使えるブラウザがありません。",

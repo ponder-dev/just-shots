@@ -1,3 +1,4 @@
+/* PonderDev kit 1.9.0, built from kit/src. Do not edit: run bin/kit-sync. */
 'use strict';
 
 /*
@@ -5,8 +6,8 @@
  * Electron is one). Self-contained: Node's own modules only, and nothing here knows which tool it serves
  * beyond the `tool` name it is handed (the cache folder, the environment variable it tells people about).
  *
- *   const own = require('./own-electron.cjs');
- *   const exe = await own.ensure({ tool: 'justshots', product: 'Just Shots', pins, say });
+ *   const own = require('./kit/own-electron.cjs');
+ *   const exe = await own.ensure({ tool: 'justpeek', product: 'Just Peek', pins, say });
  *
  * `pins` is { version, sha256: { 'linux-x64': '<hex>', ... } }, written by scripts/pin-electron.cjs from
  * Electron's own SHASUMS256.txt for that release, so a download is only ever trusted if it is the file the

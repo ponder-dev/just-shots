@@ -2,11 +2,10 @@
   "_about": {
     "language": "French",
     "machine": true,
-    "date": "2026-12-23",
-    "run": 137,
+    "date": "2026-12-26",
+    "run": 160,
     "glossary": 2,
-    "note": "Machine translated, checked back by a second reading. Corrections welcome.",
-    "reused": 1
+    "note": "Machine translated, checked back by a second reading. Corrections welcome."
   },
   "--compare needs as many pages as there are inputs: {given} given, {other} to compare with.": "--compare demande autant de pages que d'entrées : {given} données, {other} à comparer.",
   "--fill takes a selector, an equals sign and the text, like #name=Ada.": "--fill attend un sélecteur, un signe égal et le texte, comme #name=Ada.",
@@ -243,6 +242,7 @@
   "Half way down": "À mi-hauteur",
   "How far down the page": "Jusqu'où descendre dans la page",
   "In {folder}": "Dans {folder}",
+  "it is a download, not a page": "c'est un téléchargement, pas une page",
   "it never arrived": "jamais reçu",
   "It stopped waiting for {input} ({reason}) and took the shot anyway.": "L'attente de {input} a été interrompue ({reason}) et la capture a quand même été réalisée.",
   "It waits for the page and its fonts to load and the network to go quiet. If that takes longer, it takes the picture anyway and says so. A change a script makes on a timer is not waited for.": "L'app attend que la page et ses polices soient chargées et que le réseau se calme. Si cela dure plus longtemps, la capture est faite quand même et c'est signalé. Les changements faits par un script avec un minuteur ne sont pas attendus.",
@@ -329,7 +329,12 @@
     "many": "Attente arrêtée après {n} secondes : la page n'avait pas signalé qu'elle était prête. La capture montre la page à ce moment-là.",
     "other": "Attente arrêtée après {n} secondes : la page n'avait pas signalé qu'elle était prête. La capture montre la page à ce moment-là."
   },
-  "Stopped. Pictures already saved were kept.": "Arrêté. Les captures déjà enregistrées ont été conservées.",
+  "Stopped. {n} file was saved in {folder}.|Stopped. {n} files were saved in {folder}.": {
+    "one": "Arrêté. {n} fichier a été enregistré dans {folder}.",
+    "many": "Arrêté. {n} fichiers ont été enregistrés dans {folder}.",
+    "other": "Arrêté. {n} fichiers ont été enregistrés dans {folder}."
+  },
+  "Stopped. Nothing was written.": "Arrêté. Aucun fichier n'a été enregistré.",
   "Tablet": "Tablette",
   "Take some pictures first.": "Faites d'abord quelques captures.",
   "Take the pictures": "Faire les captures",
@@ -386,6 +391,7 @@
     "other": "Il y a {n} pages ci-dessus."
   },
   "There is no internet connection.": "Aucune connexion Internet.",
+  "there is no page to show, as with a download or an empty reply": "il n'y a pas de page à afficher, comme pour un téléchargement ou une réponse vide",
   "There is nothing at {file}.": "Rien à l'emplacement {file}.",
   "There is nothing there to pick. Click on the page itself.": "Il n'y a rien à choisir là. Cliquez sur la page elle-même.",
   "There is nothing to draw with.": "Aucun outil pour dessiner l'image.",

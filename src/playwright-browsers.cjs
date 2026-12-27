@@ -21,7 +21,7 @@ class BrowserFetchError extends Error {
 }
 
 /* The cache folder, checked download, lock and unpack are own-electron.cjs's, shared with Electron's own fetch. */
-const own = require('./own-electron.cjs');
+const own = require('./kit/own-electron.cjs');
 const { cacheRoot, entryDir, isComplete, markComplete, unzip } = own;
 
 // Their errors say what went wrong in the same words; here they carry this fetch's own code.

@@ -2,11 +2,10 @@
   "_about": {
     "language": "Portuguese (Brazil)",
     "machine": true,
-    "date": "2026-12-23",
-    "run": 136,
+    "date": "2026-12-26",
+    "run": 160,
     "glossary": 2,
-    "note": "Machine translated, checked back by a second reading. Corrections welcome.",
-    "reused": 1
+    "note": "Machine translated, checked back by a second reading. Corrections welcome."
   },
   "--compare needs as many pages as there are inputs: {given} given, {other} to compare with.": "--compare precisa de uma página para cada entrada: {given} informadas, {other} para comparar.",
   "--fill takes a selector, an equals sign and the text, like #name=Ada.": "--fill recebe um seletor, um sinal de igual e o texto, como #name=Ada.",
@@ -243,6 +242,7 @@
   "Half way down": "A meio",
   "How far down the page": "Até onde descer na página",
   "In {folder}": "Em {folder}",
+  "it is a download, not a page": "é um download, não uma página",
   "it never arrived": "nunca chegou",
   "It stopped waiting for {input} ({reason}) and took the shot anyway.": "Parou de esperar por {input} ({reason}) e capturou mesmo assim.",
   "It waits for the page and its fonts to load and the network to go quiet. If that takes longer, it takes the picture anyway and says so. A change a script makes on a timer is not waited for.": "Ele espera a página e as fontes carregarem e a rede ficar em silêncio. Se demorar mais, captura a imagem mesmo assim e avisa. Mudanças que um script faz com um temporizador não são aguardadas.",
@@ -329,7 +329,12 @@
     "many": "Espera interrompida após {n} segundos: a página não avisou que estava pronta. A imagem mostra a página como estava nesse momento.",
     "other": "Espera interrompida após {n} segundos: a página não avisou que estava pronta. A imagem mostra a página como estava nesse momento."
   },
-  "Stopped. Pictures already saved were kept.": "Parado. As imagens já salvas foram mantidas.",
+  "Stopped. {n} file was saved in {folder}.|Stopped. {n} files were saved in {folder}.": {
+    "one": "Interrompido. {n} arquivo foi salvo em {folder}.",
+    "many": "Interrompido. {n} arquivos foram salvos em {folder}.",
+    "other": "Interrompido. {n} arquivos foram salvos em {folder}."
+  },
+  "Stopped. Nothing was written.": "Interrompido. Nada foi salvo.",
   "Tablet": "Tablet",
   "Take some pictures first.": "Capture algumas imagens primeiro.",
   "Take the pictures": "Capturar as imagens",
@@ -386,6 +391,7 @@
     "other": "Há {n} páginas acima."
   },
   "There is no internet connection.": "Não há conexão com a internet.",
+  "there is no page to show, as with a download or an empty reply": "não há página para mostrar, como acontece com um download ou uma resposta vazia",
   "There is nothing at {file}.": "Não há nada em {file}.",
   "There is nothing there to pick. Click on the page itself.": "Não há nada ali para escolher. Clique na própria página.",
   "There is nothing to draw with.": "Não há nada com que desenhar.",

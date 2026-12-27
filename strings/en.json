@@ -65,7 +65,7 @@
   },
   "--phone-frame and --selector do not go together: the picture of one part has no screen round it.": {
     "where": [
-      "src/engine.cjs:287"
+      "src/engine.cjs:311"
     ],
     "context": [
       "if (options.phoneFrame && options.selector) throw fail('usage', say().t('--phone-frame and --selector do not go together: the picture of one part has no screen round it.'));"
@@ -163,7 +163,7 @@
   },
   "{first}, and {n} more": {
     "where": [
-      "src/renderer/app.js:237"
+      "src/renderer/app.js:239"
     ],
     "context": [
       "facts: targets.length > 1 ? t('{first}, and {n} more', { first, n: targets.length - 1 }) : first,"
@@ -171,7 +171,7 @@
   },
   "{folder} is a file, not a folder. Choose a folder to put the pictures in.": {
     "where": [
-      "src/engine.cjs:170"
+      "src/engine.cjs:194"
     ],
     "context": [
       "if (fs.existsSync(folder) && !fs.statSync(folder).isDirectory()) throw fail('usage', say().t('{folder} is a file, not a folder. Choose a folder to put the pictures in.', { folder: plan.shownText(folder) }));"
@@ -195,7 +195,7 @@
   },
   "{index} of {total}": {
     "where": [
-      "src/renderer/app.js:777"
+      "src/renderer/app.js:781"
     ],
     "context": [
       "count: p.total > 1 ? t('{index} of {total}', { index: Kit.num(p.index || 1), total: Kit.num(p.total) }) : '',"
@@ -203,7 +203,7 @@
   },
   "{input} does not scroll, so the picture is the first screen.": {
     "where": [
-      "src/engine.cjs:418"
+      "src/engine.cjs:458"
     ],
     "context": [
       "if (scroll > 0 && shot.scrolledTo && !(shot.scrolledTo.max > 0)) warn('no-scroll', say().t('{input} does not scroll, so the picture is the first screen.', { input: plan.shownText(p.input) }));"
@@ -211,7 +211,7 @@
   },
   "{input} is a folder. Name a page in it, or a list of pages.": {
     "where": [
-      "src/engine.cjs:74"
+      "src/engine.cjs:98"
     ],
     "context": [
       "if (st.isDirectory()) { errors.push({ input: text, code: 'usage', message: say().t('{input} is a folder. Name a page in it, or a list of pages.', { input: plan.shownText(text) }) }); return null; }"
@@ -219,7 +219,7 @@
   },
   "{input} is not a web page or an HTML file.": {
     "where": [
-      "src/engine.cjs:77"
+      "src/engine.cjs:101"
     ],
     "context": [
       "if (source === 'list') { errors.push({ input: text, code: 'usage', message: say().t('{input} is not a web page or an HTML file.', { input: plan.shownText(text) }) }); return null; }"
@@ -227,7 +227,7 @@
   },
   "{input} is not an address I can read.": {
     "where": [
-      "src/engine.cjs:65"
+      "src/engine.cjs:86"
     ],
     "context": [
       "if (!url) { errors.push({ input: text, code: 'usage', message: say().t('{input} is not an address I can read.', { input: plan.shownText(text) }) }); return null; }"
@@ -235,7 +235,7 @@
   },
   "{input} showed its {shown} theme although {asked} was asked for (the page keeps its own theme), so the file is named {shown}.": {
     "where": [
-      "src/engine.cjs:417"
+      "src/engine.cjs:457"
     ],
     "context": [
       "if (shownScheme !== p.scheme) warn('theme-differs', say().t('{input} showed its {shown} theme although {asked} was asked for (the page keeps its own theme), so the file is named {shown}.', { input: plan.shownText(p.input"
@@ -243,7 +243,7 @@
   },
   "{input} went on to {url}.": {
     "where": [
-      "src/engine.cjs:422"
+      "src/engine.cjs:462"
     ],
     "context": [
       "if (redirected) warn('redirected', say().t('{input} went on to {url}.', { input: plan.shownText(p.input), url: shot.finalUrl }));"
@@ -251,7 +251,7 @@
   },
   "{input} went to another address, so the saved state and the session storage were not set there.": {
     "where": [
-      "src/engine.cjs:421"
+      "src/engine.cjs:461"
     ],
     "context": [
       "if (shot.stateSkipped) warn('state-not-set', say().t('{input} went to another address, so the saved state and the session storage were not set there.', { input: plan.shownText(p.input) }));"
@@ -259,7 +259,7 @@
   },
   "{input}, {message}": {
     "where": [
-      "src/renderer/app.js:915"
+      "src/renderer/app.js:920"
     ],
     "context": [
       "if (f.input) return t('{input}, {message}', { input: f.input, message: f.message });"
@@ -267,7 +267,7 @@
   },
   "{input}, {size}, {light}: {message}": {
     "where": [
-      "src/renderer/app.js:913"
+      "src/renderer/app.js:918"
     ],
     "context": [
       "if (f.input && size && f.scheme) return t('{input}, {size}, {light}: {message}', { input: f.input, size, light, message: f.message });"
@@ -275,7 +275,7 @@
   },
   "{input}, {size}: {message}": {
     "where": [
-      "src/renderer/app.js:914"
+      "src/renderer/app.js:919"
     ],
     "context": [
       "if (f.input && size) return t('{input}, {size}: {message}', { input: f.input, size, message: f.message });"
@@ -283,7 +283,7 @@
   },
   "{input}, {size}: {reason}": {
     "where": [
-      "src/renderer/app.js:930"
+      "src/renderer/app.js:935"
     ],
     "context": [
       "for (const s of view.skipped || []) add('warn', 'warning', t('{input}, {size}: {reason}', { input: s.input, size: sizeName(s.size), reason: s.reason || t('skipped, because the other picture of its pair could not be taken"
@@ -291,7 +291,7 @@
   },
   "{n} error came from the page {input}. The first: {message}|{n} errors came from the page {input}. The first: {message}": {
     "where": [
-      "src/engine.cjs:412"
+      "src/engine.cjs:452"
     ],
     "context": [
       "if (entry.pageErrors.length) warn('page-errors', say().tn(entry.pageErrors.length, '{n} error came from the page {input}. The first: {message}', '{n} errors came from the page {input}. The first: {message}', { input: pla"
@@ -299,7 +299,7 @@
   },
   "{n} host|{n} hosts": {
     "where": [
-      "src/renderer/app.js:662"
+      "src/renderer/app.js:664"
     ],
     "context": [
       "? t('Fetched {what} and {things}, from {hosts}, {time}.', { what, things: tn(loaded, '{n} thing it loads', '{n} things it loads'), hosts: tn(hosts.size, '{n} host', '{n} hosts'), time: clock(view.at) })"
@@ -307,7 +307,7 @@
   },
   "{n} line could not be read.|{n} lines could not be read.": {
     "where": [
-      "src/renderer/app.js:607"
+      "src/renderer/app.js:609"
     ],
     "context": [
       "...(bad ? [tn(bad, '{n} line could not be read.', '{n} lines could not be read.')] : []),"
@@ -315,7 +315,7 @@
   },
   "{n} page to compare with, one for each.|{n} pages to compare with, one for each.": {
     "where": [
-      "src/renderer/app.js:602"
+      "src/renderer/app.js:604"
     ],
     "context": [
       "? [tn(n, '{n} page to compare with, one for each.', '{n} pages to compare with, one for each.')]"
@@ -323,7 +323,7 @@
   },
   "{n} page to compare with.|{n} pages to compare with.": {
     "where": [
-      "src/renderer/app.js:604"
+      "src/renderer/app.js:606"
     ],
     "context": [
       "tn(n, '{n} page to compare with.', '{n} pages to compare with.'),"
@@ -331,9 +331,9 @@
   },
   "{n} page|{n} pages": {
     "where": [
-      "src/renderer/app.js:236",
-      "src/renderer/app.js:240",
-      "src/renderer/app.js:660"
+      "src/renderer/app.js:238",
+      "src/renderer/app.js:242",
+      "src/renderer/app.js:662"
     ],
     "context": [
       "name: tn(targets.length, '{n} page', '{n} pages'),",
@@ -343,7 +343,7 @@
   },
   "{n} picture could not be taken.|{n} pictures could not be taken.": {
     "where": [
-      "src/renderer/app.js:892"
+      "src/renderer/app.js:897"
     ],
     "context": [
       "detail: failed.length ? tn(failed.length, '{n} picture could not be taken.', '{n} pictures could not be taken.') : '',"
@@ -351,7 +351,7 @@
   },
   "{n} picture on one|{n} pictures on one": {
     "where": [
-      "src/renderer/app.js:1097"
+      "src/renderer/app.js:1103"
     ],
     "context": [
       "sheets.forEach((c, i) => g.append(tile('sheet', c.file, sheets.length > 1 ? t('Contact sheet {n}', { n: i + 1 }) : t('Contact sheet'), tn(c.of ? c.of.length : 0, '{n} picture on one', '{n} pictures on one'), [], () => se"
@@ -359,7 +359,7 @@
   },
   "{n} picture will be taken.|{n} pictures will be taken.": {
     "where": [
-      "src/renderer/app.js:756"
+      "src/renderer/app.js:760"
     ],
     "context": [
       "const said = [tn(p.shots.length, '{n} picture will be taken.', '{n} pictures will be taken.')];"
@@ -367,7 +367,7 @@
   },
   "{n} request made by {input} failed or answered an error. The first: {url} ({why}).|{n} requests made by {input} failed or answered an error. The first: {url} ({why}).": {
     "where": [
-      "src/engine.cjs:415"
+      "src/engine.cjs:455"
     ],
     "context": [
       "warn('failed-requests', say().tn(entry.requests.failed.length, '{n} request made by {input} failed or answered an error. The first: {url} ({why}).', '{n} requests made by {input} failed or answered an error. The first: {"
@@ -375,7 +375,7 @@
   },
   "{n} request was not loaded for {input}: {reason}.|{n} requests were not loaded for {input}: {reason}.": {
     "where": [
-      "src/engine.cjs:411"
+      "src/engine.cjs:451"
     ],
     "context": [
       "if (shot.requests.blocked.length) warn('blocked-requests', say().tn(shot.requests.blocked.length, '{n} request was not loaded for {input}: {reason}.', '{n} requests were not loaded for {input}: {reason}.', { input: plan."
@@ -383,7 +383,7 @@
   },
   "{n} side by side picture will be made.|{n} side by side pictures will be made.": {
     "where": [
-      "src/renderer/app.js:757"
+      "src/renderer/app.js:761"
     ],
     "context": [
       "if (p.compares.length) said.push(tn(p.compares.length, '{n} side by side picture will be made.', '{n} side by side pictures will be made.'));"
@@ -391,7 +391,7 @@
   },
   "{n} slider page saved too. Open it in a browser from the folder.|{n} slider pages saved too. Open them in a browser from the folder.": {
     "where": [
-      "src/renderer/app.js:1045"
+      "src/renderer/app.js:1050"
     ],
     "context": [
       "const p = make('p', 'sh-note', tn(sliders.length, '{n} slider page saved too. Open it in a browser from the folder.', '{n} slider pages saved too. Open them in a browser from the folder.'));"
@@ -399,7 +399,7 @@
   },
   "{n} thing it loads|{n} things it loads": {
     "where": [
-      "src/renderer/app.js:662"
+      "src/renderer/app.js:664"
     ],
     "context": [
       "? t('Fetched {what} and {things}, from {hosts}, {time}.', { what, things: tn(loaded, '{n} thing it loads', '{n} things it loads'), hosts: tn(hosts.size, '{n} host', '{n} hosts'), time: clock(view.at) })"
@@ -407,7 +407,7 @@
   },
   "{n} thing matches. It waits for the first.|{n} things match. It waits for the first.": {
     "where": [
-      "src/renderer/app.js:462"
+      "src/renderer/app.js:464"
     ],
     "context": [
       "return which === 'wait' ? tn(got.count, '{n} thing matches. It waits for the first.', '{n} things match. It waits for the first.') : tn(got.count, '{n} thing matches. The picture will be of the first.', '{n} things match"
@@ -415,7 +415,7 @@
   },
   "{n} thing matches. The picture will be of the first.|{n} things match. The picture will be of the first.": {
     "where": [
-      "src/renderer/app.js:462"
+      "src/renderer/app.js:464"
     ],
     "context": [
       "return which === 'wait' ? tn(got.count, '{n} thing matches. It waits for the first.', '{n} things match. It waits for the first.') : tn(got.count, '{n} thing matches. The picture will be of the first.', '{n} things match"
@@ -423,7 +423,7 @@
   },
   "{n} thing the page asked for did not load (the first: {name}, {why}), so the picture may look broken.|{n} things the page asked for did not load (the first: {name}, {why}), so the picture may look broken.": {
     "where": [
-      "src/renderer/app.js:1013"
+      "src/renderer/app.js:1018"
     ],
     "context": [
       "notes.push(tn(missed.length, '{n} thing the page asked for did not load (the first: {name}, {why}), so the picture may look broken.', '{n} things the page asked for did not load (the first: {name}, {why}), so the picture"
@@ -431,7 +431,7 @@
   },
   "{n} thing the page asked for was refused, so it is missing.|{n} things the page asked for were refused, so they are missing.": {
     "where": [
-      "src/renderer/app.js:1006"
+      "src/renderer/app.js:1011"
     ],
     "context": [
       "if (blocked) notes.push(tn(blocked, '{n} thing the page asked for was refused, so it is missing.', '{n} things the page asked for were refused, so they are missing.'));"
@@ -439,8 +439,8 @@
   },
   "{name} is not a web page.": {
     "where": [
-      "src/engine.cjs:88",
-      "src/engine.cjs:92"
+      "src/engine.cjs:112",
+      "src/engine.cjs:116"
     ],
     "context": [
       "if (text.includes('\\u0000')) { errors.push({ input: file, code: 'usage', message: say().t('{name} is not a web page.', { name: plan.shownText(path.basename(file)) }) }); return []; }",
@@ -449,7 +449,7 @@
   },
   "{name}, {width} by {height}": {
     "where": [
-      "src/renderer/app.js:944"
+      "src/renderer/app.js:949"
     ],
     "context": [
       "if (SIZE_WORDS[s.size]) return t('{name}, {width} by {height}', { name: SIZE_WORDS[s.size], ...dims });"
@@ -473,8 +473,8 @@
   },
   "{selector} is not a CSS selector this page can use.": {
     "where": [
-      "src/shoot-electron.cjs:467",
-      "src/shoot-playwright.cjs:544",
+      "src/shoot-electron.cjs:482",
+      "src/shoot-playwright.cjs:556",
       "src/steps.cjs:28",
       "src/steps.cjs:59"
     ],
@@ -494,8 +494,8 @@
   },
   "{selector} matches something with no size, so there is nothing to shoot. It may be hidden.": {
     "where": [
-      "src/shoot-electron.cjs:469",
-      "src/shoot-playwright.cjs:546"
+      "src/shoot-electron.cjs:484",
+      "src/shoot-playwright.cjs:558"
     ],
     "context": [
       "if (!(box.width >= 1 && box.height >= 1)) throw fail('no-match', say().t('{selector} matches something with no size, so there is nothing to shoot. It may be hidden.', { selector: shownSelector }));",
@@ -520,7 +520,7 @@
   },
   "{size}, {light}: {message}": {
     "where": [
-      "src/renderer/app.js:916"
+      "src/renderer/app.js:921"
     ],
     "context": [
       "if (size && f.scheme) return t('{size}, {light}: {message}', { size, light, message: f.message });"
@@ -528,7 +528,7 @@
   },
   "{size}, whole page": {
     "where": [
-      "src/renderer/app.js:1076"
+      "src/renderer/app.js:1082"
     ],
     "context": [
       "part.append(make('h4', '', group[0].full ? t('{size}, whole page', { size: sizeWords(group[0]) }) : sizeWords(group[0])));"
@@ -536,7 +536,7 @@
   },
   "{size}: {message}": {
     "where": [
-      "src/renderer/app.js:917"
+      "src/renderer/app.js:922"
     ],
     "context": [
       "if (size) return t('{size}: {message}', { size, message: f.message });"
@@ -544,7 +544,7 @@
   },
   "{title}, {sub}": {
     "where": [
-      "src/renderer/app.js:973"
+      "src/renderer/app.js:978"
     ],
     "context": [
       "img.alt = t('{title}, {sub}', { title, sub });"
@@ -584,7 +584,7 @@
   },
   "{width} by {height}": {
     "where": [
-      "src/renderer/app.js:945"
+      "src/renderer/app.js:950"
     ],
     "context": [
       "return s.ratio && s.ratio !== 1 ? t('{width} by {height}, {ratio}x', { ...dims, ratio: s.ratio }) : t('{width} by {height}', dims);"
@@ -592,7 +592,7 @@
   },
   "{width} by {height} pixels, {size}": {
     "where": [
-      "src/renderer/app.js:1063"
+      "src/renderer/app.js:1069"
     ],
     "context": [
       "const shotTile = (s) => tile('shot', s.file, shotLabel(s), t('{width} by {height} pixels, {size}', { width: Kit.num(s.pxWidth), height: Kit.num(s.pxHeight), size: sizeText(s.bytes) }), shotNotes(s), () => selectItem(s.fi"
@@ -600,7 +600,7 @@
   },
   "{width} by {height}, {ratio}x": {
     "where": [
-      "src/renderer/app.js:945"
+      "src/renderer/app.js:950"
     ],
     "context": [
       "return s.ratio && s.ratio !== 1 ? t('{width} by {height}, {ratio}x', { ...dims, ratio: s.ratio }) : t('{width} by {height}', dims);"
@@ -608,7 +608,7 @@
   },
   "1440 by 900": {
     "where": [
-      "src/renderer/app.js:279"
+      "src/renderer/app.js:281"
     ],
     "context": [
       "phone: t('390 by 844, 3x'), tablet: t('820 by 1180, 2x'), desktop: t('1440 by 900'), wide: t('1920 by 1080'),"
@@ -616,7 +616,7 @@
   },
   "15 seconds": {
     "where": [
-      "src/renderer/app.js:559"
+      "src/renderer/app.js:561"
     ],
     "context": [
       "for (const [v, label] of [['8', t('8 seconds')], ['15', t('15 seconds')], ['30', t('30 seconds')], ['60', t('A minute')]]) {"
@@ -624,7 +624,7 @@
   },
   "1920 by 1080": {
     "where": [
-      "src/renderer/app.js:279"
+      "src/renderer/app.js:281"
     ],
     "context": [
       "phone: t('390 by 844, 3x'), tablet: t('820 by 1180, 2x'), desktop: t('1440 by 900'), wide: t('1920 by 1080'),"
@@ -632,7 +632,7 @@
   },
   "30 seconds": {
     "where": [
-      "src/renderer/app.js:559"
+      "src/renderer/app.js:561"
     ],
     "context": [
       "for (const [v, label] of [['8', t('8 seconds')], ['15', t('15 seconds')], ['30', t('30 seconds')], ['60', t('A minute')]]) {"
@@ -640,7 +640,7 @@
   },
   "390 by 844, 3x": {
     "where": [
-      "src/renderer/app.js:279"
+      "src/renderer/app.js:281"
     ],
     "context": [
       "phone: t('390 by 844, 3x'), tablet: t('820 by 1180, 2x'), desktop: t('1440 by 900'), wide: t('1920 by 1080'),"
@@ -648,7 +648,7 @@
   },
   "8 seconds": {
     "where": [
-      "src/renderer/app.js:559"
+      "src/renderer/app.js:561"
     ],
     "context": [
       "for (const [v, label] of [['8', t('8 seconds')], ['15', t('15 seconds')], ['30', t('30 seconds')], ['60', t('A minute')]]) {"
@@ -656,7 +656,7 @@
   },
   "820 by 1180, 2x": {
     "where": [
-      "src/renderer/app.js:279"
+      "src/renderer/app.js:281"
     ],
     "context": [
       "phone: t('390 by 844, 3x'), tablet: t('820 by 1180, 2x'), desktop: t('1440 by 900'), wide: t('1920 by 1080'),"
@@ -664,7 +664,7 @@
   },
   "A contact sheet will be made.": {
     "where": [
-      "src/renderer/app.js:758"
+      "src/renderer/app.js:762"
     ],
     "context": [
       "if (p.sheet) said.push(t('A contact sheet will be made.'));"
@@ -672,7 +672,7 @@
   },
   "A label cannot be drawn on an SVG file, so the picture of {input} has none.": {
     "where": [
-      "src/engine.cjs:419"
+      "src/engine.cjs:459"
     ],
     "context": [
       "if (options.mark && p.target.svg) warn('mark-not-drawn', say().t('A label cannot be drawn on an SVG file, so the picture of {input} has none.', { input: plan.shownText(p.input) }));"
@@ -688,7 +688,7 @@
   },
   "A minute": {
     "where": [
-      "src/renderer/app.js:559"
+      "src/renderer/app.js:561"
     ],
     "context": [
       "for (const [v, label] of [['8', t('8 seconds')], ['15', t('15 seconds')], ['30', t('30 seconds')], ['60', t('A minute')]]) {"
@@ -696,7 +696,7 @@
   },
   "A new folder called {name} for a page on this computer, in the folder you choose. An address goes to shots. If the name is taken it becomes {name} 2.": {
     "where": [
-      "src/renderer/app.js:622"
+      "src/renderer/app.js:624"
     ],
     "context": [
       "? t('A new folder called {name} for a page on this computer, in the folder you choose. An address goes to shots. If the name is taken it becomes {name} 2.', { name: `\"${folderWord() === SW.FOLDER_WORD ? 'home (shots)' : "
@@ -704,7 +704,7 @@
   },
   "A new folder called shots, in the folder you choose when you take them. If the name is taken it becomes shots 2.": {
     "where": [
-      "src/renderer/app.js:623"
+      "src/renderer/app.js:625"
     ],
     "context": [
       ": t('A new folder called shots, in the folder you choose when you take them. If the name is taken it becomes shots 2.');"
@@ -712,7 +712,7 @@
   },
   "A page opens at its top. This takes the screen that far down, at each size you chose, once what is there has loaded. A page that does not scroll is taken at its top.": {
     "where": [
-      "src/renderer/app.js:410"
+      "src/renderer/app.js:412"
     ],
     "context": [
       "? t('A page opens at its top. This takes the screen that far down, at each size you chose, once what is there has loaded. A page that does not scroll is taken at its top.')"
@@ -728,7 +728,7 @@
   },
   "A picture of the page. Click the part you want.": {
     "where": [
-      "src/renderer/app.js:489"
+      "src/renderer/app.js:491"
     ],
     "context": [
       "el('picker-img').alt = t('A picture of the page. Click the part you want.');"
@@ -752,7 +752,7 @@
   },
   "A quarter of the way down": {
     "where": [
-      "src/renderer/app.js:383"
+      "src/renderer/app.js:385"
     ],
     "context": [
       "0: t('At the top, where the page opens'), 25: t('A quarter of the way down'), 50: t('Half way down'), 75: t('Three quarters of the way down'), 100: t('At the bottom'),"
@@ -816,7 +816,7 @@
   },
   "after": {
     "where": [
-      "src/renderer/app.js:960"
+      "src/renderer/app.js:965"
     ],
     "context": [
       "if (s.pair === 'after') bits.push(t('after'));"
@@ -824,9 +824,9 @@
   },
   "After": {
     "where": [
-      "src/engine.cjs:439",
-      "src/renderer/app.js:1338",
-      "src/renderer/app.js:1351",
+      "src/engine.cjs:479",
+      "src/renderer/app.js:1344",
+      "src/renderer/app.js:1357",
       "src/renderer/index.html:123"
     ],
     "context": [
@@ -845,7 +845,7 @@
   },
   "An address with a name and password in it is not loaded.": {
     "where": [
-      "src/engine.cjs:66"
+      "src/engine.cjs:87"
     ],
     "context": [
       "if (/^https?:\\/\\/[^/]*@/i.test(url) || new URL(url).username) { errors.push({ input: text, code: 'blocked', message: say().t('An address with a name and password in it is not loaded.') }); return null; }"
@@ -853,7 +853,7 @@
   },
   "answered {status}": {
     "where": [
-      "src/renderer/app.js:1014"
+      "src/renderer/app.js:1019"
     ],
     "context": [
       "{ name: clip(leaf(String(first.url).split(/[?#]/)[0]) || hostOf(first.url), 60), why: first.status ? t('answered {status}', { status: first.status }) : t('it never arrived') }));"
@@ -869,7 +869,7 @@
   },
   "Asking the page what is there...": {
     "where": [
-      "src/renderer/app.js:507"
+      "src/renderer/app.js:509"
     ],
     "context": [
       "el('picker-say').textContent = t('Asking the page what is there...');"
@@ -877,7 +877,7 @@
   },
   "Asking the page...": {
     "where": [
-      "src/renderer/app.js:527"
+      "src/renderer/app.js:529"
     ],
     "context": [
       "drawSaid(which, t('Asking the page...'));"
@@ -893,7 +893,7 @@
   },
   "At the bottom": {
     "where": [
-      "src/renderer/app.js:383"
+      "src/renderer/app.js:385"
     ],
     "context": [
       "0: t('At the top, where the page opens'), 25: t('A quarter of the way down'), 50: t('Half way down'), 75: t('Three quarters of the way down'), 100: t('At the bottom'),"
@@ -901,7 +901,7 @@
   },
   "At the top, where the page opens": {
     "where": [
-      "src/renderer/app.js:383"
+      "src/renderer/app.js:385"
     ],
     "context": [
       "0: t('At the top, where the page opens'), 25: t('A quarter of the way down'), 50: t('Half way down'), 75: t('Three quarters of the way down'), 100: t('At the bottom'),"
@@ -909,7 +909,7 @@
   },
   "before": {
     "where": [
-      "src/renderer/app.js:959"
+      "src/renderer/app.js:964"
     ],
     "context": [
       "if (s.pair === 'before') bits.push(t('before'));"
@@ -917,10 +917,10 @@
   },
   "Before": {
     "where": [
-      "src/engine.cjs:439",
-      "src/main.cjs:513",
-      "src/renderer/app.js:1341",
-      "src/renderer/app.js:1351",
+      "src/engine.cjs:479",
+      "src/main.cjs:422",
+      "src/renderer/app.js:1347",
+      "src/renderer/app.js:1357",
       "src/renderer/index.html:122"
     ],
     "context": [
@@ -931,7 +931,7 @@
   },
   "Before and after": {
     "where": [
-      "src/renderer/app.js:1042"
+      "src/renderer/app.js:1047"
     ],
     "context": [
       "section(t('Before and after'), g);"
@@ -939,7 +939,7 @@
   },
   "before and after, side by side": {
     "where": [
-      "src/renderer/app.js:1040"
+      "src/renderer/app.js:1045"
     ],
     "context": [
       "g.append(tile('compare', c.file, leaf(c.file).replace(/\\.png$/, '').replace(/_/g, ' '), t('before and after, side by side'), [], () => selectItem(c.file, c)));"
@@ -947,7 +947,7 @@
   },
   "Both": {
     "where": [
-      "src/renderer/app.js:365"
+      "src/renderer/app.js:367"
     ],
     "context": [
       "const scheme = Kit.segmented(el('scheme'), [['light', t('Light')], ['dark', t('Dark')], ['both', t('Both')]], {"
@@ -955,7 +955,7 @@
   },
   "Both pictures must be PNG files.": {
     "where": [
-      "src/engine.cjs:195"
+      "src/engine.cjs:219"
     ],
     "context": [
       "if (!b || !a) throw fail('usage', say().t('Both pictures must be PNG files.'));"
@@ -997,8 +997,8 @@
   },
   "Choose a page or type an address first.": {
     "where": [
-      "src/main.cjs:430",
-      "src/main.cjs:552"
+      "src/main.cjs:339",
+      "src/main.cjs:461"
     ],
     "context": [
       "if (!pending.main) return { ok: false, code: 'usage', message: words.t('Choose a page or type an address first.') };",
@@ -1007,7 +1007,7 @@
   },
   "Choose at least one size on the left to see what will be made.": {
     "where": [
-      "src/renderer/app.js:689"
+      "src/renderer/app.js:691"
     ],
     "context": [
       "if (!wanted().length) { empty.textContent = t('Choose at least one size on the left to see what will be made.'); return; }"
@@ -1015,7 +1015,7 @@
   },
   "Choose at least one size.": {
     "where": [
-      "src/renderer/app.js:747"
+      "src/renderer/app.js:751"
     ],
     "context": [
       "if (!wanted().length) { note.textContent = t('Choose at least one size.'); return; }"
@@ -1033,8 +1033,8 @@
   },
   "Click on the picture. It asks the page what is there.": {
     "where": [
-      "src/renderer/app.js:478",
-      "src/renderer/app.js:492"
+      "src/renderer/app.js:480",
+      "src/renderer/app.js:494"
     ],
     "context": [
       "if (picker.file && picker.size === (wanted()[0] || 'desktop')) { el('picker-say').textContent = t('Click on the picture. It asks the page what is there.'); el('picker').scrollIntoView({ block: 'start' }); return; }",
@@ -1043,7 +1043,7 @@
   },
   "Click on the picture. It asks the page what is there. The page is taller than can be shown, so only its top is here.": {
     "where": [
-      "src/renderer/app.js:491"
+      "src/renderer/app.js:493"
     ],
     "context": [
       "? t('Click on the picture. It asks the page what is there. The page is taller than can be shown, so only its top is here.')"
@@ -1051,7 +1051,7 @@
   },
   "Click the part of the page you want": {
     "where": [
-      "src/renderer/app.js:475"
+      "src/renderer/app.js:477"
     ],
     "context": [
       "el('picker-title').textContent = which === 'part' ? t('Click the part of the page you want') : t('Click what you are waiting for');"
@@ -1059,7 +1059,7 @@
   },
   "Click what you are waiting for": {
     "where": [
-      "src/renderer/app.js:475"
+      "src/renderer/app.js:477"
     ],
     "context": [
       "el('picker-title').textContent = which === 'part' ? t('Click the part of the page you want') : t('Click what you are waiting for');"
@@ -1067,7 +1067,7 @@
   },
   "Compare": {
     "where": [
-      "src/renderer/app.js:1366"
+      "src/renderer/app.js:1372"
     ],
     "context": [
       "const SIDE_TABS = [['sizes', t('Sizes')], ['look', t('Look')], ['part', t('Part')], ['compare', t('Compare')], ['page', t('Page')], ['save', t('Save')]];"
@@ -1075,8 +1075,8 @@
   },
   "Contact sheet": {
     "where": [
-      "src/renderer/app.js:1097",
-      "src/renderer/app.js:1098"
+      "src/renderer/app.js:1103",
+      "src/renderer/app.js:1104"
     ],
     "context": [
       "sheets.forEach((c, i) => g.append(tile('sheet', c.file, sheets.length > 1 ? t('Contact sheet {n}', { n: i + 1 }) : t('Contact sheet'), tn(c.of ? c.of.length : 0, '{n} picture on one', '{n} pictures on one'), [], () => se",
@@ -1085,7 +1085,7 @@
   },
   "Contact sheet {n}": {
     "where": [
-      "src/renderer/app.js:1097"
+      "src/renderer/app.js:1103"
     ],
     "context": [
       "sheets.forEach((c, i) => g.append(tile('sheet', c.file, sheets.length > 1 ? t('Contact sheet {n}', { n: i + 1 }) : t('Contact sheet'), tn(c.of ? c.of.length : 0, '{n} picture on one', '{n} pictures on one'), [], () => se"
@@ -1101,8 +1101,8 @@
   },
   "Cookie {n} in the session file could not be set for that page.": {
     "where": [
-      "src/shoot-electron.cjs:298",
-      "src/shoot-playwright.cjs:368"
+      "src/shoot-electron.cjs:302",
+      "src/shoot-playwright.cjs:369"
     ],
     "context": [
       "if (!ok) throw fail('session-failed', say().t('Cookie {n} in the session file could not be set for that page.', { n: i + 1 }));",
@@ -1111,9 +1111,9 @@
   },
   "could not be checked": {
     "where": [
-      "src/shoot-electron.cjs:188",
-      "src/shoot-playwright.cjs:318",
-      "src/shoot-playwright.cjs:337"
+      "src/shoot-electron.cjs:190",
+      "src/shoot-playwright.cjs:319",
+      "src/shoot-playwright.cjs:338"
     ],
     "context": [
       "verdict = { allow: false, reason: say().t('could not be checked') };",
@@ -1131,7 +1131,7 @@
   },
   "Cut at 16,000 pixels high. The page goes on past the bottom of this picture.": {
     "where": [
-      "src/renderer/app.js:1004"
+      "src/renderer/app.js:1009"
     ],
     "context": [
       "if (s.truncated) notes.push(t('Cut at 16,000 pixels high. The page goes on past the bottom of this picture.'));"
@@ -1139,9 +1139,9 @@
   },
   "dark": {
     "where": [
-      "src/engine.cjs:417",
-      "src/renderer/app.js:912",
-      "src/renderer/app.js:955"
+      "src/engine.cjs:457",
+      "src/renderer/app.js:917",
+      "src/renderer/app.js:960"
     ],
     "context": [
       "if (shownScheme !== p.scheme) warn('theme-differs', say().t('{input} showed its {shown} theme although {asked} was asked for (the page keeps its own theme), so the file is named {shown}.', { input: plan.shownText(p.input",
@@ -1151,7 +1151,7 @@
   },
   "Desktop": {
     "where": [
-      "src/renderer/app.js:282"
+      "src/renderer/app.js:284"
     ],
     "context": [
       "const SIZE_WORDS = { phone: t('Phone'), tablet: t('Tablet'), desktop: t('Desktop'), wide: t('Wide desktop') };"
@@ -1159,7 +1159,7 @@
   },
   "Done. {n} picture saved.|Done. {n} pictures saved.": {
     "where": [
-      "src/renderer/app.js:891"
+      "src/renderer/app.js:896"
     ],
     "context": [
       "title: tn(total, 'Done. {n} picture saved.', 'Done. {n} pictures saved.'),"
@@ -1183,7 +1183,7 @@
   },
   "Every file": {
     "where": [
-      "src/main.cjs:682"
+      "src/main.cjs:575"
     ],
     "context": [
       "{ name: words.t('Every file'), extensions: ['*'] },"
@@ -1191,7 +1191,7 @@
   },
   "Every page loaded and settled. Nothing to look into.": {
     "where": [
-      "src/renderer/app.js:938"
+      "src/renderer/app.js:943"
     ],
     "context": [
       "if (!ul.children.length) add('', 'check', t('Every page loaded and settled. Nothing to look into.'));"
@@ -1207,7 +1207,7 @@
   },
   "Fetched {what} and {things}, from {hosts}, {time}.": {
     "where": [
-      "src/renderer/app.js:662"
+      "src/renderer/app.js:664"
     ],
     "context": [
       "? t('Fetched {what} and {things}, from {hosts}, {time}.', { what, things: tn(loaded, '{n} thing it loads', '{n} things it loads'), hosts: tn(hosts.size, '{n} host', '{n} hosts'), time: clock(view.at) })"
@@ -1215,7 +1215,7 @@
   },
   "Fetched {what}, {time}.": {
     "where": [
-      "src/renderer/app.js:663"
+      "src/renderer/app.js:665"
     ],
     "context": [
       ": t('Fetched {what}, {time}.', { what, time: clock(view.at) });"
@@ -1239,7 +1239,7 @@
   },
   "Found it: one thing on the page.": {
     "where": [
-      "src/renderer/app.js:461"
+      "src/renderer/app.js:463"
     ],
     "context": [
       "if (got.count === 1) return which === 'wait' ? t('Found it: one thing on the page.') : t('Found it: one thing on the page. The picture will be just that.');"
@@ -1247,7 +1247,7 @@
   },
   "Found it: one thing on the page. The picture will be just that.": {
     "where": [
-      "src/renderer/app.js:461"
+      "src/renderer/app.js:463"
     ],
     "context": [
       "if (got.count === 1) return which === 'wait' ? t('Found it: one thing on the page.') : t('Found it: one thing on the page. The picture will be just that.');"
@@ -1263,7 +1263,7 @@
   },
   "Getting {browser}, once (about {size} MB). It is kept for next time.": {
     "where": [
-      "src/renderer/app.js:791"
+      "src/renderer/app.js:795"
     ],
     "context": [
       "? t('Getting {browser}, once (about {size} MB). It is kept for next time.', { browser: name, size: Kit.num(f.sizeMB) })"
@@ -1271,7 +1271,7 @@
   },
   "Getting {browser}, once. It is kept for next time.": {
     "where": [
-      "src/renderer/app.js:792"
+      "src/renderer/app.js:796"
     ],
     "context": [
       ": t('Getting {browser}, once. It is kept for next time.', { browser: name }),"
@@ -1295,7 +1295,7 @@
   },
   "Give the other versions to compare with on the left, one for each page, or turn comparing off.": {
     "where": [
-      "src/renderer/app.js:690"
+      "src/renderer/app.js:692"
     ],
     "context": [
       "if (!p || p.mismatch) { empty.textContent = p && p.mismatch ? t('Give the other versions to compare with on the left, one for each page, or turn comparing off.') : ''; return; }"
@@ -1303,7 +1303,7 @@
   },
   "Give the other versions to compare with, or turn comparing off.": {
     "where": [
-      "src/renderer/app.js:750"
+      "src/renderer/app.js:754"
     ],
     "context": [
       "note.textContent = compareTargets.length ? t('The pages to compare with need to match the pages above, one for one.') : t('Give the other versions to compare with, or turn comparing off.');"
@@ -1311,7 +1311,7 @@
   },
   "Half way down": {
     "where": [
-      "src/renderer/app.js:383"
+      "src/renderer/app.js:385"
     ],
     "context": [
       "0: t('At the top, where the page opens'), 25: t('A quarter of the way down'), 50: t('Half way down'), 75: t('Three quarters of the way down'), 100: t('At the bottom'),"
@@ -1327,15 +1327,23 @@
   },
   "In {folder}": {
     "where": [
-      "src/renderer/app.js:893"
+      "src/renderer/app.js:898"
     ],
     "context": [
       "where: t('In {folder}', { folder: folderName }),"
     ]
   },
+  "it is a download, not a page": {
+    "where": [
+      "src/shoot-playwright.cjs:418"
+    ],
+    "context": [
+      "if (/Download is starting|download/i.test(String(loadError.message)) && !answered) throw fail('load-failed', say().t('The page could not be loaded ({why}).', { why: say().t('it is a download, not a page') }));"
+    ]
+  },
   "it never arrived": {
     "where": [
-      "src/renderer/app.js:1014"
+      "src/renderer/app.js:1019"
     ],
     "context": [
       "{ name: clip(leaf(String(first.url).split(/[?#]/)[0]) || hostOf(first.url), 60), why: first.status ? t('answered {status}', { status: first.status }) : t('it never arrived') }));"
@@ -1343,7 +1351,7 @@
   },
   "It stopped waiting for {input} ({reason}) and took the shot anyway.": {
     "where": [
-      "src/engine.cjs:409"
+      "src/engine.cjs:449"
     ],
     "context": [
       "if (shot.settled.state === 'gave-up') warn('gave-up', say().t('It stopped waiting for {input} ({reason}) and took the shot anyway.', { input: plan.shownText(p.input), reason: shot.settled.reason }));"
@@ -1359,9 +1367,9 @@
   },
   "light": {
     "where": [
-      "src/engine.cjs:417",
-      "src/renderer/app.js:912",
-      "src/renderer/app.js:955"
+      "src/engine.cjs:457",
+      "src/renderer/app.js:917",
+      "src/renderer/app.js:960"
     ],
     "context": [
       "if (shownScheme !== p.scheme) warn('theme-differs', say().t('{input} showed its {shown} theme although {asked} was asked for (the page keeps its own theme), so the file is named {shown}.', { input: plan.shownText(p.input",
@@ -1379,7 +1387,7 @@
   },
   "Loading the page": {
     "where": [
-      "src/renderer/app.js:768"
+      "src/renderer/app.js:772"
     ],
     "context": [
       "load: t('Loading the page'), settle: t('Waiting for the page to settle'), capture: t('Taking the picture'),"
@@ -1387,7 +1395,7 @@
   },
   "Loading the page to show it here. This takes a few seconds.": {
     "where": [
-      "src/renderer/app.js:479"
+      "src/renderer/app.js:481"
     ],
     "context": [
       "el('picker-say').textContent = t('Loading the page to show it here. This takes a few seconds.');"
@@ -1395,7 +1403,7 @@
   },
   "Look": {
     "where": [
-      "src/renderer/app.js:1366"
+      "src/renderer/app.js:1372"
     ],
     "context": [
       "const SIDE_TABS = [['sizes', t('Sizes')], ['look', t('Look')], ['part', t('Part')], ['compare', t('Compare')], ['page', t('Page')], ['save', t('Save')]];"
@@ -1403,7 +1411,7 @@
   },
   "Look at it full size": {
     "where": [
-      "src/renderer/app.js:1217"
+      "src/renderer/app.js:1223"
     ],
     "context": [
       "img.title = t('Look at it full size');"
@@ -1411,7 +1419,7 @@
   },
   "Made from them": {
     "where": [
-      "src/renderer/app.js:709"
+      "src/renderer/app.js:713"
     ],
     "context": [
       "sec.append(make('h3', '', t('Made from them')));"
@@ -1443,7 +1451,7 @@
   },
   "No picture could be taken.": {
     "where": [
-      "src/renderer/app.js:888"
+      "src/renderer/app.js:893"
     ],
     "context": [
       "run.failed(failed.length ? failed[0].message : t('No picture could be taken.'));"
@@ -1459,8 +1467,8 @@
   },
   "Nothing came back from that address in {n} second.|Nothing came back from that address in {n} seconds.": {
     "where": [
-      "src/shoot-electron.cjs:313",
-      "src/shoot-playwright.cjs:421"
+      "src/shoot-electron.cjs:317",
+      "src/shoot-playwright.cjs:422"
     ],
     "context": [
       "throw fail('load-failed', say().tn(Math.round(waitMs / 1000), 'Nothing came back from that address in {n} second.', 'Nothing came back from that address in {n} seconds.'));",
@@ -1469,7 +1477,7 @@
   },
   "Nothing has been fetched yet. Taking the pictures loads each page.": {
     "where": [
-      "src/renderer/app.js:648"
+      "src/renderer/app.js:650"
     ],
     "context": [
       "line.textContent = offline.checked ? t('Nothing is fetched. Only pages on this computer load.') : t('Nothing has been fetched yet. Taking the pictures loads each page.');"
@@ -1477,7 +1485,7 @@
   },
   "Nothing is fetched. Only pages on this computer load.": {
     "where": [
-      "src/renderer/app.js:648"
+      "src/renderer/app.js:650"
     ],
     "context": [
       "line.textContent = offline.checked ? t('Nothing is fetched. Only pages on this computer load.') : t('Nothing has been fetched yet. Taking the pictures loads each page.');"
@@ -1485,7 +1493,7 @@
   },
   "Nothing on the page matches that yet. That is right if it only appears later.": {
     "where": [
-      "src/renderer/app.js:460"
+      "src/renderer/app.js:462"
     ],
     "context": [
       "if (got.count === 0) return which === 'wait' ? t('Nothing on the page matches that yet. That is right if it only appears later.') : t('Nothing on the page matches that.');"
@@ -1493,7 +1501,7 @@
   },
   "Nothing on the page matches that.": {
     "where": [
-      "src/renderer/app.js:460"
+      "src/renderer/app.js:462"
     ],
     "context": [
       "if (got.count === 0) return which === 'wait' ? t('Nothing on the page matches that yet. That is right if it only appears later.') : t('Nothing on the page matches that.');"
@@ -1501,8 +1509,8 @@
   },
   "Nothing on this page matches {selector}.": {
     "where": [
-      "src/shoot-electron.cjs:468",
-      "src/shoot-playwright.cjs:545"
+      "src/shoot-electron.cjs:483",
+      "src/shoot-playwright.cjs:557"
     ],
     "context": [
       "if (box.none) throw fail('no-match', say().t('Nothing on this page matches {selector}.', { selector: shownSelector }));",
@@ -1519,7 +1527,7 @@
   },
   "Nothing visible on {input} matches the place for the label, so it was put in the corner.": {
     "where": [
-      "src/engine.cjs:420"
+      "src/engine.cjs:460"
     ],
     "context": [
       "if (shot.markMissed) warn('mark-missed', say().t('Nothing visible on {input} matches the place for the label, so it was put in the corner.', { input: plan.shownText(p.input) }));"
@@ -1535,8 +1543,8 @@
   },
   "on this computer": {
     "where": [
-      "src/renderer/app.js:247",
-      "src/renderer/app.js:1062"
+      "src/renderer/app.js:249",
+      "src/renderer/app.js:1068"
     ],
     "context": [
       "li.append(make('span', 'k-row-note', page.kind === 'url' ? '' : t('on this computer')));",
@@ -1561,7 +1569,7 @@
   },
   "Only http and https addresses and local HTML files can be shot, not {scheme}.": {
     "where": [
-      "src/engine.cjs:62"
+      "src/engine.cjs:83"
     ],
     "context": [
       "if (kind === 'other-scheme') { errors.push({ input: text, code: 'usage', message: say().t('Only http and https addresses and local HTML files can be shot, not {scheme}.', { scheme: plan.shownText(text.split(':')[0]) }) }"
@@ -1569,7 +1577,7 @@
   },
   "Only http and https addresses can be shot. To shoot a page on this computer, drop it on the window or choose it.": {
     "where": [
-      "src/main.cjs:284"
+      "src/main.cjs:184"
     ],
     "context": [
       "? words.t('Only http and https addresses can be shot. To shoot a page on this computer, drop it on the window or choose it.')"
@@ -1595,7 +1603,7 @@
   },
   "Page": {
     "where": [
-      "src/renderer/app.js:1366"
+      "src/renderer/app.js:1372"
     ],
     "context": [
       "const SIDE_TABS = [['sizes', t('Sizes')], ['look', t('Look')], ['part', t('Part')], ['compare', t('Compare')], ['page', t('Page')], ['save', t('Save')]];"
@@ -1603,7 +1611,7 @@
   },
   "Part": {
     "where": [
-      "src/renderer/app.js:1366"
+      "src/renderer/app.js:1372"
     ],
     "context": [
       "const SIDE_TABS = [['sizes', t('Sizes')], ['look', t('Look')], ['part', t('Part')], ['compare', t('Compare')], ['page', t('Page')], ['save', t('Save')]];"
@@ -1619,7 +1627,7 @@
   },
   "Phone": {
     "where": [
-      "src/renderer/app.js:282"
+      "src/renderer/app.js:284"
     ],
     "context": [
       "const SIZE_WORDS = { phone: t('Phone'), tablet: t('Tablet'), desktop: t('Desktop'), wide: t('Wide desktop') };"
@@ -1643,7 +1651,7 @@
   },
   "Pick one part, and the picture is just that part. The same part is taken on every page and every size, so it suits pages built the same way.": {
     "where": [
-      "src/renderer/app.js:411"
+      "src/renderer/app.js:413"
     ],
     "context": [
       ": t('Pick one part, and the picture is just that part. The same part is taken on every page and every size, so it suits pages built the same way.');"
@@ -1651,7 +1659,7 @@
   },
   "Pick the part of the page first, on the left, or choose another place.": {
     "where": [
-      "src/renderer/app.js:754"
+      "src/renderer/app.js:758"
     ],
     "context": [
       "if (reach.get() === 'part' && !partCss.value.trim()) { note.textContent = t('Pick the part of the page first, on the left, or choose another place.'); return; }"
@@ -1659,7 +1667,7 @@
   },
   "Picked. Click again to pick something else, or close this.": {
     "where": [
-      "src/renderer/app.js:517"
+      "src/renderer/app.js:519"
     ],
     "context": [
       "el('picker-say').textContent = t('Picked. Click again to pick something else, or close this.');"
@@ -1675,7 +1683,7 @@
   },
   "Putting them together": {
     "where": [
-      "src/renderer/app.js:769"
+      "src/renderer/app.js:773"
     ],
     "context": [
       "compose: t('Putting them together'), write: t('Saving'),"
@@ -1683,8 +1691,8 @@
   },
   "Read from this computer. Nothing was fetched.": {
     "where": [
-      "src/renderer/app.js:644",
-      "src/renderer/app.js:655"
+      "src/renderer/app.js:646",
+      "src/renderer/app.js:657"
     ],
     "context": [
       "line.textContent = t('Read from this computer. Nothing was fetched.');",
@@ -1693,7 +1701,7 @@
   },
   "Saving": {
     "where": [
-      "src/renderer/app.js:769"
+      "src/renderer/app.js:773"
     ],
     "context": [
       "compose: t('Putting them together'), write: t('Saving'),"
@@ -1701,7 +1709,7 @@
   },
   "Say what to wait for, on the left, or untick it.": {
     "where": [
-      "src/renderer/app.js:755"
+      "src/renderer/app.js:759"
     ],
     "context": [
       "if (waitOn.checked && !waitCss.value.trim()) { note.textContent = t('Say what to wait for, on the left, or untick it.'); return; }"
@@ -1717,7 +1725,7 @@
   },
   "Share cards with Just Peek: how a link looks when it is shared.": {
     "where": [
-      "src/renderer/app.js:905"
+      "src/renderer/app.js:910"
     ],
     "context": [
       "hint.replaceChildren(Kit.icon('info'), document.createTextNode(t('Share cards with Just Peek: how a link looks when it is shared.')));"
@@ -1725,7 +1733,7 @@
   },
   "Show it large": {
     "where": [
-      "src/renderer/app.js:970"
+      "src/renderer/app.js:975"
     ],
     "context": [
       "pic.title = t('Show it large');"
@@ -1741,7 +1749,7 @@
   },
   "Signing in did not work. {why}": {
     "where": [
-      "src/steps.cjs:142"
+      "src/steps.cjs:190"
     ],
     "context": [
       "throw fail('login-failed', say().t('Signing in did not work. {why}', { why: e.message }));"
@@ -1749,7 +1757,7 @@
   },
   "Sizes": {
     "where": [
-      "src/renderer/app.js:1366"
+      "src/renderer/app.js:1372"
     ],
     "context": [
       "const SIDE_TABS = [['sizes', t('Sizes')], ['look', t('Look')], ['part', t('Part')], ['compare', t('Compare')], ['page', t('Page')], ['save', t('Save')]];"
@@ -1757,7 +1765,7 @@
   },
   "skipped, because the other picture of its pair could not be taken": {
     "where": [
-      "src/renderer/app.js:930"
+      "src/renderer/app.js:935"
     ],
     "context": [
       "for (const s of view.skipped || []) add('warn', 'warning', t('{input}, {size}: {reason}', { input: s.input, size: sizeName(s.size), reason: s.reason || t('skipped, because the other picture of its pair could not be taken"
@@ -1765,9 +1773,9 @@
   },
   "Slide between": {
     "where": [
-      "src/renderer/app.js:1212",
-      "src/renderer/app.js:1323",
-      "src/renderer/app.js:1328",
+      "src/renderer/app.js:1218",
+      "src/renderer/app.js:1329",
+      "src/renderer/app.js:1334",
       "src/renderer/index.html:210",
       "src/renderer/index.html:234"
     ],
@@ -1779,7 +1787,7 @@
   },
   "Slide between before and after": {
     "where": [
-      "src/renderer/app.js:1346"
+      "src/renderer/app.js:1352"
     ],
     "context": [
       "range.setAttribute('aria-label', t('Slide between before and after'));"
@@ -1787,9 +1795,9 @@
   },
   "Something is already being shot.": {
     "where": [
-      "src/main.cjs:429",
-      "src/main.cjs:489",
-      "src/main.cjs:551"
+      "src/main.cjs:338",
+      "src/main.cjs:398",
+      "src/main.cjs:460"
     ],
     "context": [
       "if (ctl) return { ok: false, code: 'usage', message: words.t('Something is already being shot.') };",
@@ -1815,7 +1823,7 @@
   },
   "Stopped waiting after {n} second, it did not settle. The picture is the page as it was then.|Stopped waiting after {n} seconds, it did not settle. The picture is the page as it was then.": {
     "where": [
-      "src/renderer/app.js:1001"
+      "src/renderer/app.js:1006"
     ],
     "context": [
       "}[s.settled.reason] || tn(secs, 'Stopped waiting after {n} second, it did not settle. The picture is the page as it was then.', 'Stopped waiting after {n} seconds, it did not settle. The picture is the page as it was the"
@@ -1823,7 +1831,7 @@
   },
   "Stopped waiting after {n} second, it had not finished loading. The picture is the page as it was then.|Stopped waiting after {n} seconds, it had not finished loading. The picture is the page as it was then.": {
     "where": [
-      "src/renderer/app.js:998"
+      "src/renderer/app.js:1003"
     ],
     "context": [
       "load: tn(secs, 'Stopped waiting after {n} second, it had not finished loading. The picture is the page as it was then.', 'Stopped waiting after {n} seconds, it had not finished loading. The picture is the page as it was "
@@ -1831,7 +1839,7 @@
   },
   "Stopped waiting after {n} second, it was still loading. The picture is the page as it was then.|Stopped waiting after {n} seconds, it was still loading. The picture is the page as it was then.": {
     "where": [
-      "src/renderer/app.js:997"
+      "src/renderer/app.js:1002"
     ],
     "context": [
       "network: tn(secs, 'Stopped waiting after {n} second, it was still loading. The picture is the page as it was then.', 'Stopped waiting after {n} seconds, it was still loading. The picture is the page as it was then.'),"
@@ -1839,7 +1847,7 @@
   },
   "Stopped waiting after {n} second, its fonts had not arrived. The picture is the page as it was then.|Stopped waiting after {n} seconds, its fonts had not arrived. The picture is the page as it was then.": {
     "where": [
-      "src/renderer/app.js:1000"
+      "src/renderer/app.js:1005"
     ],
     "context": [
       "fonts: tn(secs, 'Stopped waiting after {n} second, its fonts had not arrived. The picture is the page as it was then.', 'Stopped waiting after {n} seconds, its fonts had not arrived. The picture is the page as it was the"
@@ -1847,23 +1855,31 @@
   },
   "Stopped waiting after {n} second, the page had not said it was ready. The picture is the page as it was then.|Stopped waiting after {n} seconds, the page had not said it was ready. The picture is the page as it was then.": {
     "where": [
-      "src/renderer/app.js:999"
+      "src/renderer/app.js:1004"
     ],
     "context": [
       "'wait-for': tn(secs, 'Stopped waiting after {n} second, the page had not said it was ready. The picture is the page as it was then.', 'Stopped waiting after {n} seconds, the page had not said it was ready. The picture is"
     ]
   },
-  "Stopped. Pictures already saved were kept.": {
+  "Stopped. {n} file was saved in {folder}.|Stopped. {n} files were saved in {folder}.": {
     "where": [
-      "src/renderer/app.js:857"
+      "src/renderer/app.js:861"
     ],
     "context": [
-      "if (out.code === 'cancelled') { run.reset(); backToSetup(); el('note').textContent = t('Stopped. Pictures already saved were kept.'); return; }"
+      "if (out.code === 'cancelled') { run.reset(); backToSetup(); el('note').textContent = out.saved ? tn(out.saved, 'Stopped. {n} file was saved in {folder}.', 'Stopped. {n} files were saved in {folder}.', { folder: out.folde"
+    ]
+  },
+  "Stopped. Nothing was written.": {
+    "where": [
+      "src/renderer/app.js:861"
+    ],
+    "context": [
+      "if (out.code === 'cancelled') { run.reset(); backToSetup(); el('note').textContent = out.saved ? tn(out.saved, 'Stopped. {n} file was saved in {folder}.', 'Stopped. {n} files were saved in {folder}.', { folder: out.folde"
     ]
   },
   "Tablet": {
     "where": [
-      "src/renderer/app.js:282"
+      "src/renderer/app.js:284"
     ],
     "context": [
       "const SIZE_WORDS = { phone: t('Phone'), tablet: t('Tablet'), desktop: t('Desktop'), wide: t('Wide desktop') };"
@@ -1871,7 +1887,7 @@
   },
   "Take some pictures first.": {
     "where": [
-      "src/main.cjs:490"
+      "src/main.cjs:399"
     ],
     "context": [
       "if (!lastRun || !pending.main) return { ok: false, code: 'usage', message: words.t('Take some pictures first.') };"
@@ -1903,7 +1919,7 @@
   },
   "Taking the picture": {
     "where": [
-      "src/renderer/app.js:768"
+      "src/renderer/app.js:772"
     ],
     "context": [
       "load: t('Loading the page'), settle: t('Waiting for the page to settle'), capture: t('Taking the picture'),"
@@ -1911,17 +1927,17 @@
   },
   "That address is too long.": {
     "where": [
-      "src/main.cjs:276"
+      "src/main.cjs:176"
     ],
     "context": [
-      "if (line.length > 2048) { errors.push({ input: line.slice(0, 60) + '…', code: 'usage', message: words.t('That address is too long.') }); continue; }"
+      "if (line.length > 2048) { errors.push({ input: shown(line).slice(0, 60) + '…', code: 'usage', message: words.t('That address is too long.') }); continue; }"
     ]
   },
   "That address was not loaded: {reason}.": {
     "where": [
-      "src/shoot-electron.cjs:321",
+      "src/shoot-electron.cjs:325",
       "src/shoot-playwright.cjs:221",
-      "src/shoot-playwright.cjs:400"
+      "src/shoot-playwright.cjs:401"
     ],
     "context": [
       "if (mainBlocked) throw fail('blocked', say().t('That address was not loaded: {reason}.', { reason: mainBlocked }));",
@@ -1941,7 +1957,7 @@
   },
   "That does not look like a web address. To shoot a page on this computer, drop it on the window or choose it.": {
     "where": [
-      "src/main.cjs:285"
+      "src/main.cjs:185"
     ],
     "context": [
       ": words.t('That does not look like a web address. To shoot a page on this computer, drop it on the window or choose it.'),"
@@ -1950,7 +1966,7 @@
   "That file could not be found.": {
     "where": [
       "src/shoot-electron.cjs:143",
-      "src/shoot-electron.cjs:679",
+      "src/shoot-electron.cjs:695",
       "src/shoot-playwright.cjs:100",
       "src/shoot-playwright.cjs:218",
       "src/shoot-playwright.cjs:220"
@@ -1963,7 +1979,7 @@
   },
   "That is {n} pages; the most in one run is {max}.": {
     "where": [
-      "src/engine.cjs:127"
+      "src/engine.cjs:151"
     ],
     "context": [
       "errors.push({ input: null, code: 'usage', message: say().t('That is {n} pages; the most in one run is {max}.', { n: targets.length, max: MAX_TARGETS }) });"
@@ -1971,7 +1987,7 @@
   },
   "That is more than {max} pages, so only the first {max} are kept.": {
     "where": [
-      "src/main.cjs:337"
+      "src/main.cjs:237"
     ],
     "context": [
       "errors.push({ input: '', code: 'usage', message: words.t('That is more than {max} pages, so only the first {max} are kept.', { max: TARGET_CAP }) });"
@@ -1979,7 +1995,7 @@
   },
   "That is not a CSS selector this page can use.": {
     "where": [
-      "src/renderer/app.js:458"
+      "src/renderer/app.js:460"
     ],
     "context": [
       "if (got.bad) return t('That is not a CSS selector this page can use.');"
@@ -1987,7 +2003,7 @@
   },
   "That is not a place on the page.": {
     "where": [
-      "src/main.cjs:564"
+      "src/main.cjs:473"
     ],
     "context": [
       "if (kind === 'point' && !(finite(r.x, 100000) && finite(r.y, 100000))) return { ok: false, code: 'usage', message: words.t('That is not a place on the page.') };"
@@ -1995,7 +2011,7 @@
   },
   "That is not something the page can be asked.": {
     "where": [
-      "src/main.cjs:554"
+      "src/main.cjs:463"
     ],
     "context": [
       "if (!['preview', 'point', 'selector'].includes(kind)) return { ok: false, code: 'usage', message: words.t('That is not something the page can be asked.') };"
@@ -2003,7 +2019,7 @@
   },
   "That list could not be read.": {
     "where": [
-      "src/engine.cjs:87"
+      "src/engine.cjs:111"
     ],
     "context": [
       "} catch (e) { errors.push({ input: file, code: 'unreadable', message: say().t('That list could not be read.') }); return []; }"
@@ -2011,7 +2027,7 @@
   },
   "That list is too big to be a list of pages.": {
     "where": [
-      "src/engine.cjs:85"
+      "src/engine.cjs:109"
     ],
     "context": [
       "if (st.size > 1024 * 1024) { errors.push({ input: file, code: 'unreadable', message: say().t('That list is too big to be a list of pages.') }); return []; }"
@@ -2019,7 +2035,7 @@
   },
   "That selector is too long.": {
     "where": [
-      "src/main.cjs:379"
+      "src/main.cjs:279"
     ],
     "context": [
       "if (text.length > CSS_MAX) { const e = new Error(words.t('That selector is too long.')); e.code = 'usage'; throw e; }"
@@ -2028,9 +2044,9 @@
   "The browser is closed.": {
     "where": [
       "src/shoot-electron.cjs:130",
-      "src/shoot-electron.cjs:545",
+      "src/shoot-electron.cjs:560",
       "src/shoot-playwright.cjs:205",
-      "src/shoot-playwright.cjs:613"
+      "src/shoot-playwright.cjs:625"
     ],
     "context": [
       "if (closed) throw fail('capture-failed', say().t('The browser is closed.'));",
@@ -2040,7 +2056,7 @@
   },
   "The contact sheet could not be made ({why}).": {
     "where": [
-      "src/engine.cjs:478"
+      "src/engine.cjs:518"
     ],
     "context": [
       "notMade(err, 'sheet-not-made', (why) => say().t('The contact sheet could not be made ({why}).', { why }));"
@@ -2048,7 +2064,7 @@
   },
   "The folder {folder} could not be made ({why}).": {
     "where": [
-      "src/engine.cjs:174"
+      "src/engine.cjs:198"
     ],
     "context": [
       "throw fail('export-failed', say().t('The folder {folder} could not be made ({why}).', { folder: plan.shownText(folder), why: e.code || e.message }));"
@@ -2056,7 +2072,7 @@
   },
   "The login page went on to another address, so nothing more was typed there.": {
     "where": [
-      "src/steps.cjs:133"
+      "src/steps.cjs:168"
     ],
     "context": [
       "if (!sameSite(await driver.evaluate('location.origin'), new URL(login.url).origin)) throw fail('login-failed', say().t('The login page went on to another address, so nothing more was typed there.'));"
@@ -2064,7 +2080,7 @@
   },
   "The other half of the pair could not be shot.": {
     "where": [
-      "src/engine.cjs:431"
+      "src/engine.cjs:471"
     ],
     "context": [
       "result.skipped.push({ input: pair.before.input, size: pair.before.size.id, scheme: pair.before.scheme, browser: pair.before.browser, reason: say().t('The other half of the pair could not be shot.') });"
@@ -2072,7 +2088,7 @@
   },
   "The page answered with an error ({status}).": {
     "where": [
-      "src/renderer/app.js:1016"
+      "src/renderer/app.js:1021"
     ],
     "context": [
       "if (s.status && s.status >= 400) notes.push(t('The page answered with an error ({status}).', { status: s.status }));"
@@ -2080,8 +2096,8 @@
   },
   "The page could not be asked.": {
     "where": [
-      "src/renderer/app.js:512",
-      "src/renderer/app.js:532"
+      "src/renderer/app.js:514",
+      "src/renderer/app.js:534"
     ],
     "context": [
       "if (!got.ok) { el('picker-say').textContent = got.message || t('The page could not be asked.'); return; }",
@@ -2090,19 +2106,21 @@
   },
   "The page could not be loaded ({why}).": {
     "where": [
-      "src/shoot-electron.cjs:680",
+      "src/shoot-electron.cjs:466",
+      "src/shoot-electron.cjs:696",
       "src/shoot-playwright.cjs:101",
-      "src/shoot-playwright.cjs:417"
+      "src/shoot-playwright.cjs:418",
+      "src/shoot-playwright.cjs:545"
     ],
     "context": [
+      "if (wc.getURL() === 'about:blank') throw fail('load-failed', say().t('The page could not be loaded ({why}).', { why: say().t('there is no page to show, as with a download or an empty reply') }));",
       "return say().t('The page could not be loaded ({why}).', { why: d || code });",
-      "return say().t('The page could not be loaded ({why}).', { why: d.split('\\n')[0].replace(/^page\\.goto: /, '').slice(0, 200) });",
-      "if (/Download is starting|download/i.test(String(loadError.message)) && !answered) throw fail('load-failed', say().t('The page could not be loaded ({why}).', { why: 'it is a download, not a page' }));"
+      "return say().t('The page could not be loaded ({why}).', { why: d.split('\\n')[0].replace(/^page\\.goto: /, '').slice(0, 200) });"
     ]
   },
   "The page could not be shown.": {
     "where": [
-      "src/renderer/app.js:486"
+      "src/renderer/app.js:488"
     ],
     "context": [
       "if (!got.ok) { el('picker-say').textContent = got.message || t('The page could not be shown.'); return; }"
@@ -2110,7 +2128,7 @@
   },
   "The page is measured and everything is taken in one tall picture, up to 16,000 pixels high; past that it is cut and you are told.": {
     "where": [
-      "src/renderer/app.js:408"
+      "src/renderer/app.js:410"
     ],
     "context": [
       "? t('The page is measured and everything is taken in one tall picture, up to 16,000 pixels high; past that it is cut and you are told.')"
@@ -2118,7 +2136,7 @@
   },
   "The page raised {n} error. The first: {message}|The page raised {n} errors. The first: {message}": {
     "where": [
-      "src/renderer/app.js:1009"
+      "src/renderer/app.js:1014"
     ],
     "context": [
       "if (broke.length) notes.push(tn(broke.length, 'The page raised {n} error. The first: {message}', 'The page raised {n} errors. The first: {message}', { message: clip(broke[0].message, 140) }));"
@@ -2126,7 +2144,7 @@
   },
   "The pages to compare with need to match the pages above, one for one.": {
     "where": [
-      "src/renderer/app.js:750"
+      "src/renderer/app.js:754"
     ],
     "context": [
       "note.textContent = compareTargets.length ? t('The pages to compare with need to match the pages above, one for one.') : t('Give the other versions to compare with, or turn comparing off.');"
@@ -2142,8 +2160,8 @@
   },
   "The picture could not be drawn ({why}).": {
     "where": [
-      "src/shoot-electron.cjs:583",
-      "src/shoot-playwright.cjs:636"
+      "src/shoot-electron.cjs:599",
+      "src/shoot-playwright.cjs:648"
     ],
     "context": [
       "throw fail('capture-failed', say().t('The picture could not be drawn ({why}).', { why: String(err && err.message).split('\\n')[0] }));",
@@ -2152,8 +2170,8 @@
   },
   "The picture could not be taken ({why}).": {
     "where": [
-      "src/shoot-electron.cjs:533",
-      "src/shoot-playwright.cjs:600"
+      "src/shoot-electron.cjs:548",
+      "src/shoot-playwright.cjs:612"
     ],
     "context": [
       "throw fail('capture-failed', say().t('The picture could not be taken ({why}).', { why: String(err && err.message).split('\\n')[0] }));",
@@ -2162,8 +2180,8 @@
   },
   "The picture could not be taken.": {
     "where": [
-      "src/shoot-electron.cjs:519",
-      "src/shoot-playwright.cjs:584"
+      "src/shoot-electron.cjs:534",
+      "src/shoot-playwright.cjs:596"
     ],
     "context": [
       "if (!px) throw fail('capture-failed', say().t('The picture could not be taken.'));",
@@ -2188,7 +2206,7 @@
   },
   "The pictures": {
     "where": [
-      "src/renderer/app.js:1092"
+      "src/renderer/app.js:1098"
     ],
     "context": [
       "wrap.append(make('h3', '', t('The pictures')), g2);"
@@ -2196,7 +2214,7 @@
   },
   "The pictures could not be taken.": {
     "where": [
-      "src/renderer/app.js:859"
+      "src/renderer/app.js:863"
     ],
     "context": [
       "run.failed(out.message || t('The pictures could not be taken.'));"
@@ -2212,7 +2230,7 @@
   },
   "The session or saved state was not used for {input}, the page to compare with.": {
     "where": [
-      "src/engine.cjs:359"
+      "src/engine.cjs:398"
     ],
     "context": [
       "result.warnings.push({ id: 'state-not-used', message: say().t('The session or saved state was not used for {input}, the page to compare with.', { input: plan.shownText(p.input) }), input: p.input });"
@@ -2220,7 +2238,7 @@
   },
   "The side by side picture of {input} could not be made ({why}).": {
     "where": [
-      "src/engine.cjs:448"
+      "src/engine.cjs:488"
     ],
     "context": [
       "notMade(err, 'compare-not-made', (why) => say().t('The side by side picture of {input} could not be made ({why}).', { input: plan.shownText(pair.before.input), why }), pair.before.input);"
@@ -2228,7 +2246,7 @@
   },
   "The slider of {input} could not be made ({why}).": {
     "where": [
-      "src/engine.cjs:458"
+      "src/engine.cjs:498"
     ],
     "context": [
       "notMade(err, 'compare-not-made', (why) => say().t('The slider of {input} could not be made ({why}).', { input: plan.shownText(pair.before.input), why }), pair.before.input);"
@@ -2252,7 +2270,7 @@
   },
   "The whole page of {input} is taller than can be shot, so it was cut at {height} pixels.": {
     "where": [
-      "src/engine.cjs:410"
+      "src/engine.cjs:450"
     ],
     "context": [
       "if (shot.truncated) warn('truncated', say().t('The whole page of {input} is taller than can be shot, so it was cut at {height} pixels.', { input: plan.shownText(p.input), height: plan.LIMITS.fullHeight }));"
@@ -2260,7 +2278,7 @@
   },
   "There is {n} page above.|There are {n} pages above.": {
     "where": [
-      "src/renderer/app.js:605"
+      "src/renderer/app.js:607"
     ],
     "context": [
       "tn(targets.length, 'There is {n} page above.', 'There are {n} pages above.'),"
@@ -2268,7 +2286,7 @@
   },
   "There is no internet connection.": {
     "where": [
-      "src/shoot-electron.cjs:678",
+      "src/shoot-electron.cjs:694",
       "src/shoot-playwright.cjs:99"
     ],
     "context": [
@@ -2276,17 +2294,27 @@
       "if (/INTERNET_DISCONNECTED|offline|NS_ERROR_OFFLINE/i.test(d)) return say().t('There is no internet connection.');"
     ]
   },
-  "There is nothing at {file}.": {
+  "there is no page to show, as with a download or an empty reply": {
     "where": [
-      "src/engine.cjs:73"
+      "src/shoot-electron.cjs:466",
+      "src/shoot-playwright.cjs:545"
     ],
     "context": [
-      "try { st = fs.statSync(file); } catch (e) { errors.push({ input: text, code: 'missing', message: say().t('There is nothing at {file}.', { file: plan.shownText(file) }) }); return null; }"
+      "if (wc.getURL() === 'about:blank') throw fail('load-failed', say().t('The page could not be loaded ({why}).', { why: say().t('there is no page to show, as with a download or an empty reply') }));",
+      "if (page.url() === 'about:blank') throw fail('load-failed', say().t('The page could not be loaded ({why}).', { why: say().t('there is no page to show, as with a download or an empty reply') }));"
+    ]
+  },
+  "There is nothing at {file}.": {
+    "where": [
+      "src/engine.cjs:94"
+    ],
+    "context": [
+      "try { st = fs.statSync(file); } catch (e) { errors.push({ input: text, code: 'missing', message: say().t('There is nothing at {file}.', { file: plan.shownText(hidden(text) !== text ? hidden(text) : file) }) }); return nu"
     ]
   },
   "There is nothing there to pick. Click on the page itself.": {
     "where": [
-      "src/renderer/app.js:459"
+      "src/renderer/app.js:461"
     ],
     "context": [
       "if (got.none) return t('There is nothing there to pick. Click on the page itself.');"
@@ -2294,8 +2322,8 @@
   },
   "There is nothing to draw with.": {
     "where": [
-      "src/engine.cjs:199",
-      "src/engine.cjs:211"
+      "src/engine.cjs:223",
+      "src/engine.cjs:235"
     ],
     "context": [
       "if (!shooter) throw fail('no-electron', say().t('There is nothing to draw with.'));",
@@ -2304,7 +2332,7 @@
   },
   "There is nothing to shoot.": {
     "where": [
-      "src/engine.cjs:298"
+      "src/engine.cjs:322"
     ],
     "context": [
       "if (!planned.shots.length) throw fail('usage', say().t('There is nothing to shoot.'));"
@@ -2312,15 +2340,15 @@
   },
   "There was nothing there to take a picture of.": {
     "where": [
-      "src/renderer/app.js:219"
+      "src/renderer/app.js:221"
     ],
     "context": [
-      "start.error(out.errors.length ? out.errors[0].message : t('There was nothing there to take a picture of.'));"
+      "start.error(out.errors.length ? out.errors.slice(0, 20).map(errorLine).join(' ') : t('There was nothing there to take a picture of.'));"
     ]
   },
   "They need to match.": {
     "where": [
-      "src/renderer/app.js:606"
+      "src/renderer/app.js:608"
     ],
     "context": [
       "t('They need to match.'),"
@@ -2328,8 +2356,8 @@
   },
   "This page took too long to shoot.": {
     "where": [
-      "src/shoot-electron.cjs:245",
-      "src/shoot-playwright.cjs:289"
+      "src/shoot-electron.cjs:249",
+      "src/shoot-playwright.cjs:290"
     ],
     "context": [
       "hardTimer = setTimeout(() => reject(fail('capture-failed', say().t('This page took too long to shoot.'))), waitMs + HARD_EXTRA_MS + steps.extraTime(job, waitMs));",
@@ -2346,7 +2374,7 @@
   },
   "Three quarters of the way down": {
     "where": [
-      "src/renderer/app.js:383"
+      "src/renderer/app.js:385"
     ],
     "context": [
       "0: t('At the top, where the page opens'), 25: t('A quarter of the way down'), 50: t('Half way down'), 75: t('Three quarters of the way down'), 100: t('At the bottom'),"
@@ -2354,7 +2382,7 @@
   },
   "To compare, the two lists must be the same length: {here} here and {other} to set beside them.": {
     "where": [
-      "src/main.cjs:439"
+      "src/main.cjs:348"
     ],
     "context": [
       "return { ok: false, code: 'usage', message: words.t('To compare, the two lists must be the same length: {here} here and {other} to set beside them.', { here: pending.main.targets.length, other: pending.compare.targets.le"
@@ -2362,7 +2390,7 @@
   },
   "Too many files with that name.": {
     "where": [
-      "src/engine.cjs:160"
+      "src/engine.cjs:184"
     ],
     "context": [
       "throw fail('export-failed', say().t('Too many files with that name.'));"
@@ -2386,7 +2414,7 @@
   },
   "Type a selector first, or pick one on the page.": {
     "where": [
-      "src/renderer/app.js:525"
+      "src/renderer/app.js:527"
     ],
     "context": [
       "if (!css) { drawSaid(which, t('Type a selector first, or pick one on the page.')); return; }"
@@ -2394,7 +2422,7 @@
   },
   "Type a selector first.": {
     "where": [
-      "src/main.cjs:560"
+      "src/main.cjs:469"
     ],
     "context": [
       "if (kind === 'selector') { css = cssText(r.css); if (!css) throw Object.assign(new Error(words.t('Type a selector first.')), { code: 'usage' }); }"
@@ -2402,7 +2430,7 @@
   },
   "Type a size first, like 1280x720 or 1280x720@2.": {
     "where": [
-      "src/renderer/app.js:315"
+      "src/renderer/app.js:317"
     ],
     "context": [
       "if (!input.value.trim()) { said.textContent = t('Type a size first, like 1280x720 or 1280x720@2.'); return; }"
@@ -2442,7 +2470,7 @@
   },
   "Waiting for the page to settle": {
     "where": [
-      "src/renderer/app.js:768"
+      "src/renderer/app.js:772"
     ],
     "context": [
       "load: t('Loading the page'), settle: t('Waiting for the page to settle'), capture: t('Taking the picture'),"
@@ -2458,10 +2486,10 @@
   },
   "Web pages and lists": {
     "where": [
-      "src/main.cjs:681"
+      "src/main.cjs:574"
     ],
     "context": [
-      "{ name: words.t('Web pages and lists'), extensions: ['html', 'htm', 'svg', 'txt', 'list', 'urls'] },"
+      "{ name: words.t('Web pages and lists'), extensions: ['html', 'htm', 'xhtml', 'svg', 'txt', 'list', 'urls'] },"
     ]
   },
   "What to wait for, as a CSS selector": {
@@ -2490,7 +2518,7 @@
   },
   "whole page": {
     "where": [
-      "src/renderer/app.js:957"
+      "src/renderer/app.js:962"
     ],
     "context": [
       "if (s.full) bits.push(t('whole page'));"
@@ -2498,7 +2526,7 @@
   },
   "Wide desktop": {
     "where": [
-      "src/renderer/app.js:282"
+      "src/renderer/app.js:284"
     ],
     "context": [
       "const SIZE_WORDS = { phone: t('Phone'), tablet: t('Tablet'), desktop: t('Desktop'), wide: t('Wide desktop') };"
@@ -2506,7 +2534,7 @@
   },
   "You choose where they are saved.": {
     "where": [
-      "src/renderer/app.js:759"
+      "src/renderer/app.js:763"
     ],
     "context": [
       "said.push(t('You choose where they are saved.'));"

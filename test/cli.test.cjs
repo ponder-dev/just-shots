@@ -4,7 +4,7 @@
 
 const assert = require('node:assert/strict');
 const { test, after } = require('node:test');
-const { spawnSync } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -45,6 +45,47 @@ test('--dry-run in words, and from a list', () => {
   assert.match(r.stdout, /2 pictures would go into/);
   assert.match(r.stdout, /c_desktop_light\.png/);
   assert.match(r.stdout, /example-com_x_desktop_light\.png/);
+});
+
+test('a site folder is its index page, as in the window', () => {
+  fs.mkdirSync(path.join(dir, 'mysite'));
+  page(path.join('mysite', 'index.html'));
+  const r = run(['mysite', '--dry-run', '--json']);
+  assert.equal(r.status, 0, r.stdout);
+  assert.deepEqual(r.lines.filter((l) => l.action === 'plan').map((l) => l.file), ['mysite_desktop_light.png']);
+  const dot = run(['.', '--dry-run', '--folder-name', 'family', '--json'], { cwd: path.join(dir, 'mysite') });
+  assert.equal(dot.lines.at(-1).folder, path.join(dir, 'mysite (shots)'), dot.stdout);
+  fs.mkdirSync(path.join(dir, 'nosite'));
+  assert.match(run(['nosite', '--json']).lines[0].message, /is a folder/);
+});
+
+real('the count of pictures written takes in the side by side, as the window does', { timeout: 180000 }, () => {
+  const a = page('k1.html'); const b = page('k2.html');
+  const r = run([a, '--compare', b, '-o', 'counted']);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /4 pictures written to /); // two sides, side by side, contact sheet
+});
+
+real('a side by side that was skipped is said in words, as in the window', { timeout: 180000 }, () => {
+  const a = page('s1.html');
+  const r = run([a, '--compare', 'http://127.0.0.1:1/', '-o', 'skipped', '--wait', '2']);
+  assert.equal(r.status, 3, r.stderr);
+  assert.match(r.stdout, /note: .* at desktop light: The other half of the pair could not be shot\./);
+});
+
+real('a note that is the same at two sizes is said once, as in the window', { timeout: 180000 }, () => {
+  const a = page('n1.html', { extra: '<script>console.error("same trouble")</script>' });
+  const r = run([a, '--sizes', 'phone,desktop', '--no-sheet', '-o', 'noted']);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout.split('\n').filter((l) => l.includes('same trouble')).length, 1, r.stdout);
+});
+
+test('a plain key in an address is shown, a token is hidden', () => {
+  for (const json of [[], ['--json']]) {
+    const r = run(['https://h.test/a?key=pricing&token=x', '--dry-run', ...json]);
+    assert.equal(r.status, 0, r.stderr);
+    assert.ok(r.stdout.includes('key=pricing&token=***') && !r.stdout.includes('token=x'), r.stdout);
+  }
 });
 
 test('usage mistakes are exit 2 with a plain line, in JSON too', () => {
@@ -306,4 +347,49 @@ require(${JSON.stringify(path.join(__dirname, '..', 'src', 'shooters.cjs'))}).cr
   assert.equal(r.lines.filter((l) => l.action === 'shot').length, 2);
   assert.deepEqual(r.lines.at(-1).warnings.map((w) => w.code), ['sheet-not-made']);
   assert.equal(fs.readdirSync(path.join(dir, 'nd')).length, 2);
+});
+
+// A stand-in shooter, put in ahead of the command line: every page "ends" at an address with a new token in it.
+function standIn(name, body) {
+  const stub = path.join(dir, name);
+  fs.writeFileSync(stub, `const fx = require(${JSON.stringify(path.join(__dirname, 'fixtures.cjs'))});
+require(${JSON.stringify(path.join(__dirname, '..', 'src', 'shooters.cjs'))}).create = () => fx.fakeShooter(${body});`);
+  return { ...process.env, NODE_OPTIONS: `--require=${stub}` };
+}
+
+test('a password or token in an address is not repeated in messages or JSON', () => {
+  const env = standIn('stub-secret.cjs', `{ fail: (j) => (j.target.url.includes('gone') ? Object.assign(new Error('The page answered 404.'), { code: 'http-status' }) : null),
+    extra: () => ({ finalUrl: 'http://h.test/ok?token=NEWSECRET', title: 'h.test/ok?token=NEWSECRET', pageErrors: [{ message: 'no http://h.test/x?api_key=NEWSECRET0123456789 here' }] }) }`);
+  for (const args of [
+    ['http://h.test/a?token=TOPSECRET', 'http://h.test/gone?password=TOPSECRET'],
+    ['http://bob:TOPSECRET@h.test/a'], ['http://bob:TOP SECRET@h.test/a'], ['http://alice@example.com:p@TOPSECRET@h.test'], ['bob:p@TOPSECRET@h.test'], ['bob:TOPSECRET@127.0.0.1'],
+    ['x.html', '--allow', 'http://bob:TOPSECRET@h.test/a'], ['x.html', '--sizes', 'http://bob:TOPSECRET@h.test/a'],
+    ['x.html', '--browser', 'http://bob:TOPSECRET@h.test/a'], ['x.html', '--press', 'http://bob:TOPSECRET@h.test/a'],
+  ]) {
+    for (const json of [[], ['--json']]) {
+      const r = run([...args, ...json, '-o', 'hidden-out'], { env });
+      assert.ok(!/SECRET/i.test(r.stdout + r.stderr), `${args.join(' ')} ${json}: ${r.stdout}${r.stderr}`);
+    }
+  }
+});
+
+test('stopping a run says what was saved, and the JSON counts it', { skip: process.platform === 'win32' && 'no POSIX signals' }, async () => {
+  const env = standIn('stub-slow.cjs', '{ delayMs: 800 }');
+  const names = ['st1.html', 'st2.html', 'st3.html'];
+  names.forEach((n) => page(n));
+  for (const [out, json] of [['stop-words', []], ['stop-json', ['--json']]]) {
+    const r = await new Promise((resolve) => {
+      const child = spawn(process.execPath, [CLI, ...names, '-o', out, ...json], { cwd: dir, env });
+      let stdout = ''; let stderr = '';
+      child.stdout.on('data', (d) => { stdout += d; });
+      child.stderr.on('data', (d) => { stderr += d; });
+      const seen = setInterval(() => { try { if (fs.readdirSync(path.join(dir, out)).some((f) => f.endsWith('.png') && !f.startsWith('.'))) { clearInterval(seen); child.kill('SIGINT'); } } catch (e) { /* no folder yet */ } }, 20);
+      child.on('close', (status) => { clearInterval(seen); resolve({ status, stdout, stderr }); });
+    });
+    assert.equal(r.status, 130, r.stderr);
+    assert.match(r.stderr, /Stopped\. 1 file was saved in /);
+    if (!json.length) continue;
+    const lines = r.stdout.split('\n').filter(Boolean).map((l) => JSON.parse(l));
+    assert.deepEqual([lines.at(-1).results, lines.at(-1).outputs.length], [1, 1]);
+  }
 });

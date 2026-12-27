@@ -24,8 +24,8 @@ Two ways to reach it, both through a **shooter** (section 3):
 - the window: `main.cjs` calls `shootElectron.create({ version })` in its own process;
 - the command line: `src/shooter-proc.cjs` starts Electron running `src/shoot-main.cjs` and talks to it in
   JSON messages: lines over its stdin and stdout, but over the child-process message channel on Windows,
-  where Electron's stdin is closed at once (`JUSTSHOTS_TRANSPORT=ipc` or `stdin` forces either) (`scripts/electron.cjs` clears `ELECTRON_RUN_AS_NODE`). Electron is found through
-  `JUSTSHOTS_ELECTRON` (an Electron program, or the installed app, which then runs its own shooter), then the checkout's `node_modules/electron`, then the copy the command line fetched earlier; with none of those, it fetches that copy once, at the first shot (`src/own-electron.cjs`, checked against `src/electron-pins.json`). `JUSTSHOTS_ELECTRON` set to nothing that is there, or a fetch that fails: error `no-electron`, exit 1.
+  where Electron's stdin is closed at once (`JUSTSHOTS_TRANSPORT=ipc` or `stdin` forces either) (`scripts/kit/electron.cjs` clears `ELECTRON_RUN_AS_NODE`). Electron is found through
+  `JUSTSHOTS_ELECTRON` (an Electron program, or the installed app, which then runs its own shooter), then the checkout's `node_modules/electron`, then the copy the command line fetched earlier; with none of those, it fetches that copy once, at the first shot (`src/kit/own-electron.cjs`, checked against `src/electron-pins.json`). `JUSTSHOTS_ELECTRON` set to nothing that is there, or a fetch that fails: error `no-electron`, exit 1.
 
 ## 2. The network rule
 
@@ -33,7 +33,7 @@ Everything that loads a page lives in `src/shoot-electron.cjs` (Chromium) and `s
 WebKit, which asks the same `plan.requestVerdict` for every request; a local file is shown from a small server on
 127.0.0.1 that gives out only the page's folder, because those two browsers do not hand file: requests to the rule).
 Nothing else in `src/` loads a page. The one other file that
-reaches the network is `src/own-electron.cjs`, which fetches the browser itself, once, from Electron's release
+reaches the network is `src/kit/own-electron.cjs`, which fetches the browser itself, once, from Electron's release
 page (or, for Firefox and WebKit through `src/playwright-browsers.cjs`, from the Playwright download servers),
 only when none is installed, and refuses any file that does not match the SHA-256 pinned in
 `src/electron-pins.json` (`src/browser-pins.json` for those two). It never loads a page and sends nothing about the person. The

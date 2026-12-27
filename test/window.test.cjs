@@ -33,9 +33,10 @@ const SLOW = process.platform === 'linux' ? 4 : 1;
 // Set before main is required, so main registers its handlers but leaves the
 // window to this test.
 process.env.JUST_TEST_NO_WINDOW = '1';
+const { fitCheck } = require('../scripts/kit/window-test.cjs');
 const main = require('../src/main.cjs');
-if (!require('electron').shell.openExternal.kitGuard) throw new Error('shell.openExternal is not guarded, so a click in this test could open the real browser (KIT_NO_EXTERNAL and the kit guard in src/kit/window.cjs)');
-const { dress, fitCheck } = require('../src/kit/window.cjs');
+if (!require('electron').shell.openExternal.kitGuard) throw new Error('shell.openExternal is not guarded, so a click in this test could open the real browser (KIT_NO_EXTERNAL and the kit guard in scripts/kit/window-test.cjs)');
+const { dress } = require('../src/kit/window.cjs');
 main.registerHandlers();
 
 const ROOT = path.join(__dirname, '..');
@@ -61,7 +62,7 @@ const PROMISE = 'Nothing is uploaded, and your originals are never touched.';
  * ====================================================================== */
 const BRIDGE = [
   'openSite', 'openLicences', 'revealFile', 'admitDropped', 'fileUrl',
-  'pickPages', 'resolve', 'forget', 'shoot', 'shootAgain', 'cancel', 'inspectPage', 'onProgress', 'onFetch',
+  'pickPages', 'resolve', 'forget', 'keepTyped', 'takeTyped', 'shoot', 'shootAgain', 'cancel', 'inspectPage', 'onProgress', 'onFetch',
   // The window's language (the kit's, kit/lang.cjs): main follows it, a wrong translation
   // opens the tool's own issue page, and main reloads the window for a switch.
   'language', 'translationMistake', 'reloadWindow',
@@ -1407,6 +1408,177 @@ async function checkTheWalk(win) {
   }
 }
 
+/* --- a password or token in an address is not shown back ------------------ */
+
+async function checkHidden(win) {
+  const js = (code) => win.webContents.executeJavaScript(code);
+  const wait = async (test, tries = 300) => {
+    for (let i = 0; i < tries * SLOW; i++) {
+      try { if (await js(test)) return true; } catch (e) { /* page between loads */ }
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return false;
+  };
+  const SECRETS = ['hunter2', 'tok-first-123', 'tok-second-456'];
+  const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'justshots-hidden-')));
+  const asked = [];
+  const server = http.createServer((req, res) => {
+    asked.push(req.url);
+    const bad = req.url.startsWith('/gone');
+    res.writeHead(bad ? 500 : 200, { 'content-type': 'text/html; charset=utf-8' });
+    // No title, so the address stands in for one; the missing picture is named with a token too.
+    res.end('<!doctype html><p>A page.</p><img src="/missing.png?token=tok-first-123">');
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  // Everything the page shows or says in a tooltip, and what it keeps; the boxes being typed in are not part of it.
+  const seen = () => js(`[document.body.textContent, ...[...document.querySelectorAll('*')].flatMap((n) => [n.getAttribute('title'), n.getAttribute('alt'), n.getAttribute('aria-label')]), JSON.stringify(window.localStorage)].join(' ')`);
+  const check = async (where) => {
+    const text = await seen();
+    const out = SECRETS.filter((s) => text.includes(s));
+    if (out.length) problems.push(`${where}: the window shows ${out.join(', ')}: ${text.slice(Math.max(0, text.indexOf(out[0]) - 80), text.indexOf(out[0]) + 40)}`);
+  };
+  const type = (text) => js(`(() => { if (document.getElementById('start').classList.contains('landed')) document.getElementById('change-pages').click(); const n = document.getElementById('lines'); n.value = ${JSON.stringify(text)}; n.dispatchEvent(new Event('input', { bubbles: true })); document.getElementById('lines-go').click(); })()`);
+  try {
+    const { dialog } = require('electron');
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [base] });
+    await win.loadFile(path.join(RENDERER, 'index.html'));
+    await new Promise((r) => setTimeout(r, 800));
+    await type('ftp://someone:hunter2@example.com/a');
+    await wait(`document.querySelector('#start .k-error').textContent !== ''`);
+    await check('a refused line');
+    const login = origin.replace('//', '//someone:hunter2@');
+    await type(`${origin}/p?token=tok-first-123\n${origin}/p?token=tok-second-456\n${origin}/gone?token=tok-first-123\n${login}/x`);
+    await wait(`document.getElementById('start').classList.contains('landed')`);
+    await check('the pages that are in');
+    await js(`document.querySelector('#sizes [data-value="desktop"]').getAttribute('aria-pressed') !== 'true' && document.querySelector('#sizes [data-value="desktop"]').click()`);
+    const planned = await js(`document.querySelectorAll('.sh-plan-page').length`);
+    if (planned < 3) problems.push('two addresses that differ only in a token should still be two pages before the run: ' + planned);
+    await js(`document.getElementById('go').click()`);
+    if (!await wait(`document.getElementById('app').dataset.view === 'results'`)) return problems.push('the run with tokens did not finish');
+    await check('the results');
+    const pages = await js(`document.querySelectorAll('.sh-page').length`);
+    if (pages !== 2) problems.push('two addresses that differ only in a token should still be two pages in the results: ' + pages);
+    for (const t of ['tok-first-123', 'tok-second-456']) if (!asked.includes(`/p?token=${t}`)) problems.push('the page was not asked for with its real address: ' + asked.join(' '));
+    // Across a language switch: the box comes back as typed, and storage never holds it.
+    await js(`window.Kit.chooseLanguage('es')`);
+    if (!await wait(`document.documentElement.lang === 'es' && document.getElementById('app').dataset.view === 'results'`)) problems.push('the run with tokens was lost in a language switch');
+    const box = await js(`document.getElementById('lines').value`);
+    if (!box.includes('tok-second-456')) problems.push('the box should come back as typed: ' + box);
+    await check('after a language switch');
+  } catch (err) {
+    problems.push('hidden addresses: ' + (err && err.stack || err));
+  } finally {
+    try { await js(`window.localStorage.clear()`); } catch (e) { /* nothing to clear */ }
+    await win.loadFile(path.join(RENDERER, 'index.html'));
+    server.closeAllConnections();
+    server.close();
+    tidy(base);
+  }
+}
+
+/* --- the window says what the command line says --------------------------- */
+
+async function checkAgrees(win) {
+  const js = (code) => win.webContents.executeJavaScript(code);
+  const wait = async (test, tries = 300) => {
+    for (let i = 0; i < tries * SLOW; i++) {
+      try { if (await js(test)) return true; } catch (e) { /* page between loads */ }
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return false;
+  };
+  const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'justshots-agrees-')));
+  const server = http.createServer((req, res) => {
+    if (req.url === '/never') return;
+    res.writeHead(req.url === '/bad' ? 500 : 200, { 'content-type': 'text/html; charset=utf-8' });
+    res.end(PAGE('A page'));
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const { dialog } = require('electron');
+  let asked = null;
+  const fresh = async () => {
+    dialog.showOpenDialog = async (...args) => {
+      const opts = args[args.length - 1] || {};
+      if ((opts.properties || []).includes('openDirectory')) return { canceled: false, filePaths: [base] };
+      asked = opts;
+      return { canceled: true, filePaths: [] };
+    };
+    await win.loadFile(path.join(RENDERER, 'index.html'));
+    await new Promise((r) => setTimeout(r, 800));
+  };
+  const set = (id, value) => js(`(() => { const n = document.getElementById(${JSON.stringify(id)}); n.value = ${JSON.stringify(value)}; n.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  const type = async (text) => { await set('lines', text); await js(`document.getElementById('lines-go').click()`); };
+  const landed = () => wait(`document.getElementById('start').classList.contains('landed')`, 50);
+  try {
+    // The picker offers every ending the command line says it takes.
+    await fresh();
+    await js(`document.getElementById('choose-pages').click()`);
+    await new Promise((r) => setTimeout(r, 300));
+    const offered = asked && asked.filters[0].extensions;
+    if (!offered || !['html', 'htm', 'xhtml', 'svg', 'txt', 'list', 'urls'].every((e) => offered.includes(e))) problems.push('the picker leaves out an ending the command line takes: ' + offered);
+    // A line in quotes, as copied from somewhere, is read as a list file's is.
+    await fresh();
+    await type(`"${origin}/quoted"`);
+    if (!await landed()) problems.push('a quoted address was refused: ' + await js(`document.querySelector('#start .k-error').textContent`));
+    // Every line that was refused is named, not only the first.
+    await fresh();
+    await type('ftp://one.example/\nftp://two.example/');
+    await wait(`document.querySelector('#start .k-error').textContent !== ''`, 30);
+    const refused = await js(`document.querySelector('#start .k-error').textContent`);
+    if (!refused.includes('one.example') || !refused.includes('two.example')) problems.push('both refused lines should be named: ' + refused);
+    // A refused line among the pages to compare with is said, also when the rest match.
+    await fresh();
+    await type(`${origin}/a`);
+    await landed();
+    await js(`document.getElementById('compare-on').click()`);
+    await set('compare-text', `${origin}/b\nftp://three.example/`);
+    await wait(`document.getElementById('compare-state').textContent !== ''`, 50);
+    const compared = await js(`document.getElementById('compare-state').textContent`);
+    if (!compared.includes('three.example') || !compared.includes('one for each')) problems.push('a refused line to compare with should be named: ' + compared);
+    // Two pages compared: before, after and the two side by side are three pictures.
+    await js(`(() => { document.querySelector('#scheme [data-value="light"]').click(); const d = document.querySelector('#sizes [data-value="desktop"]'); if (d.getAttribute('aria-pressed') !== 'true') d.click(); const p = document.querySelector('#sizes [data-value="phone"]'); if (p.getAttribute('aria-pressed') === 'true') p.click(); })()`);
+    await set('compare-text', `${origin}/b`);
+    await wait(`!document.getElementById('go').disabled`, 50);
+    await js(`document.getElementById('go').click()`);
+    await wait(`document.getElementById('app').dataset.view === 'results'`);
+    const counted = await js(`({ title: document.querySelector('#run .k-run-done-title').textContent, files: document.querySelectorAll('.sh-shot').length })`);
+    if (!counted.title.includes(` ${counted.files} pictures`)) problems.push('the done line should count every picture of a comparison: ' + JSON.stringify(counted));
+    // Stopped: what was saved is said, in the words the command line uses.
+    for (const [lines, expected] of [[`${origin}/never`, /^Stopped\. Nothing was written\.$/], [`${origin}/a\n${origin}/never`, /^Stopped\. 1 file was saved in shots( \d+)?\.$/]]) {
+      await fresh();
+      await type(lines);
+      await landed();
+      const had = fs.readdirSync(base, { recursive: true }).filter((n) => /\.png$/.test(n)).length;
+      await js(`document.getElementById('go').click()`);
+      await wait(`document.getElementById('run').dataset.state === 'working'`, 50);
+      // Stopped once the picture there is to save is there, and well before the page that never answers is given up on (15 seconds).
+      const saved = () => fs.readdirSync(base, { recursive: true }).filter((n) => /\.png$/.test(n)).length;
+      for (let i = 0; i < 100 && saved() < had + (lines.includes('/a') ? 1 : 0); i++) await new Promise((r) => setTimeout(r, 100));
+      await new Promise((r) => setTimeout(r, 1000));
+      await js(`document.getElementById('cancel').click()`);
+      await wait(`/Stopped/.test(document.getElementById('note').textContent)`, 100);
+      const said = await js(`document.getElementById('note').textContent`);
+      if (!expected.test(said)) problems.push(`stopping should say what was saved (${expected}): ${said}`);
+    }
+    // A plain key is shown and a token is not, as on the command line.
+    await fresh();
+    await type(`${origin}/k?key=pricing&token=x`);
+    await landed();
+    const keyed = await js(`document.body.textContent`);
+    if (!keyed.includes('key=pricing&token=***') || keyed.includes('token=x')) problems.push('a plain key should be shown and a token hidden: ' + keyed.slice(keyed.indexOf('key=') - 60, keyed.indexOf('key=') + 40));
+  } catch (err) {
+    problems.push('window and command line: ' + (err && err.stack || err));
+  } finally {
+    try { await js(`window.localStorage.clear()`); } catch (e) { /* nothing to clear */ }
+    await win.loadFile(path.join(RENDERER, 'index.html'));
+    server.closeAllConnections();
+    server.close();
+    tidy(base);
+  }
+}
+
 /* --- the language, picked through the footer ----------------------------- */
 
 /*
@@ -1629,6 +1801,8 @@ app.whenReady().then(async () => {
   await checkFit(win);
   await checkBrowsers(win);
   await checkYourTurn(win);
+  await checkHidden(win);
+  await checkAgrees(win);
   await checkLanguageSwitch(win);
   await checkTheWalk(win);
 

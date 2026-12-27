@@ -310,3 +310,103 @@ test('the placeholder shooters module: chromium is the Electron shooter, the res
   const shooters = require('../src/shooters.cjs');
   assert.equal(typeof shooters.create, 'function');
 });
+
+test('what was saved for a site named with https is not handed to its plain http address', async () => {
+  const { targets } = engine.resolveInputs(['https://a.test/', 'http://a.test/', 'http://b.test/', 'http://localhost:3000/']);
+  const shooter = fx.fakeShooter();
+  const session = { cookies: [{ name: 'sid', value: 'v' }, { name: 'open', value: 'v', secure: false }], storage: { k: 'v' }, origins: [] };
+  const r = await engine.run(targets, { folder: path.join(dir, 'out-plain'), shooter, session, storage: { s: '1' } });
+  const got = shooter.calls.map((c) => [c.target.url, c.session.cookies.map((x) => x.name).join(), Object.keys(c.session.storage).join(), c.storage ? 'storage' : '']);
+  assert.deepEqual(got, [
+    ['https://a.test/', 'sid,open', 'k', 'storage'],
+    ['http://a.test/', 'open', '', ''],
+    ['http://b.test/', '', '', 'storage'],
+    ['http://localhost:3000/', '', '', 'storage'],
+  ]);
+  assert.deepEqual(r.warnings.filter((x) => x.id === 'state-not-used').map((x) => x.input), ['http://a.test/', 'http://b.test/', 'http://localhost:3000/']);
+});
+
+test('a session file goes to the first page\'s site, and elsewhere only what names its host', async () => {
+  const { targets } = engine.resolveInputs(['http://a.test/', 'http://a.test/two', 'http://www.a.test/', 'http://b.test/', 'http://a.test:81/']);
+  const shooter = fx.fakeShooter();
+  const session = { cookies: [{ name: 'sid', value: 'v' }, { name: 'forb', value: 'v', domain: 'b.test' }], storage: { k: 'v' }, origins: [{ origin: 'http://b.test', localStorage: [] }] };
+  const r = await engine.run(targets, { folder: path.join(dir, 'out-first'), shooter, session });
+  const got = shooter.calls.map((c) => [c.target.url, c.session.cookies.map((x) => x.name).join(), Object.keys(c.session.storage).join(), c.session.origins.length]);
+  assert.deepEqual(got, [
+    ['http://a.test/', 'sid,forb', 'k', 1],
+    ['http://a.test/two', 'sid,forb', 'k', 1],
+    ['http://www.a.test/', 'sid,forb', 'k', 1],
+    ['http://b.test/', 'forb', '', 1],
+    ['http://a.test:81/', 'forb', '', 1],
+  ]);
+  assert.deepEqual(r.warnings.filter((x) => x.id === 'state-not-used').map((x) => x.input), ['http://b.test/', 'http://a.test:81/']);
+  // Nothing to hold back, nothing to say.
+  const quiet = await engine.run(targets, { folder: path.join(dir, 'out-first2'), shooter, session: { cookies: [session.cookies[1]], storage: {}, origins: [] } });
+  assert.deepEqual(quiet.warnings.filter((x) => x.id === 'state-not-used'), []);
+});
+
+real('the eleventh picture and on are drawn into a sheet as themselves', { timeout: 120000 }, async () => {
+  const shooter = require('../src/shooter-proc.cjs').create();
+  try {
+    const svg = (a, b) => `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40"><image x="0" y="0" width="40" height="40" href="asset:${a}"/><image x="40" y="0" width="40" height="40" href="asset:${b}"/></svg>`;
+    // As files, which is how the engine hands a sheet the pictures it wrote.
+    const red = path.join(dir, 'red.png'); fs.writeFileSync(red, fx.png(40, 40, { rgb: [200, 0, 0] }));
+    const green = path.join(dir, 'green.png'); fs.writeFileSync(green, fx.png(40, 40, { rgb: [0, 200, 0] }));
+    const want = await shooter.draw({ svg: svg('one', 'two'), width: 80, height: 40, assets: { one: red, two: green } });
+    const got = await shooter.draw({ svg: svg('c1', 'c10'), width: 80, height: 40, assets: { c1: red, c10: green } });
+    assert.ok(want.equals(got), 'asset:c10 was taken for asset:c1');
+  } finally { await shooter.close(); }
+});
+
+test('the side by side picture does not write out a secret from an address', async () => {
+  const a = engine.resolveInputs(['http://a.test/ok?token=SECRETAAA']).targets;
+  const b = engine.resolveInputs(['http://a.test/ok?token=SECRETBBB']).targets;
+  const shooter = fx.fakeShooter();
+  await engine.run(a, { compare: b, folder: path.join(dir, 'out-note'), shooter });
+  assert.ok(!/SECRET/.test(shooter.drawn[0].svg), shooter.drawn[0].svg);
+  assert.deepEqual(shooter.calls.map((c) => c.target.url), ['http://a.test/ok?token=SECRETAAA', 'http://a.test/ok?token=SECRETBBB']);
+});
+
+// The command line's shooter and a server on 127.0.0.1, for what a page does while it is being shot.
+async function served(routes, fn) {
+  const s = await fx.server(routes);
+  const shooter = require('../src/shooter-proc.cjs').create();
+  try {
+    await fn((p, extra = {}) => engine.run(engine.resolveInputs([`${s.origin}${p}`]).targets, { folder: path.join(dir, `served-${Math.random().toString(36).slice(2)}`), shooter, waitMs: 4000, ...extra }));
+  } finally { await shooter.close(); await s.close(); }
+}
+const answer = (status, headers, body = '') => (req, res) => { res.writeHead(status, headers); res.end(body); };
+
+real('a page that goes on to a server error, a download or an empty reply is a failure', { timeout: 120000 }, async () => {
+  await served({
+    '/goes': { body: '<title>goes</title><script>addEventListener("load", () => setTimeout(() => location.replace("/broken"), 100))</script>' },
+    '/broken': { status: 500, body: 'broken' },
+    '/dl': answer(200, { 'content-type': 'application/octet-stream', 'content-disposition': 'attachment; filename="a.bin"' }, 'x'),
+    '/empty': answer(204, {}),
+  }, async (shoot) => {
+    for (const [p, code] of [['/goes', 'http-status'], ['/dl', 'load-failed'], ['/empty', 'load-failed']]) {
+      const r = await shoot(p);
+      assert.deepEqual([r.shots.length, r.failed.map((f) => f.code)], [0, [code]], p);
+    }
+  });
+});
+
+real('after a click, a next page that is still loading is not called settled', { timeout: 120000 }, async () => {
+  await served({
+    '/start': { body: '<a id="next" href="/next">next</a>' },
+    '/next': { body: '<title>next</title><img src="/hangs.png">' },
+    '/hangs.png': () => {},
+  }, async (shoot) => {
+    const r = await shoot('/start', { steps: [{ do: 'click', selector: '#next' }] });
+    assert.deepEqual([r.shots[0].settled.state, r.shots[0].settled.reason], ['gave-up', 'load']);
+  });
+});
+
+real('a whole page has what arrived during the delay', { timeout: 120000 }, async () => {
+  await served({
+    '/grow': { body: '<body style="margin:0"><div style="height:1200px"></div><script>setTimeout(() => document.body.insertAdjacentHTML("beforeend", "<div style=height:3000px></div>"), 1500)</script>' },
+  }, async (shoot) => {
+    const r = await shoot('/grow', { full: true, delayMs: 3000 });
+    assert.equal(r.shots[0].pxHeight, 4200);
+  });
+});

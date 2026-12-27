@@ -249,6 +249,7 @@ function create({ browser, version = '0', onFetch = null, pins = null, mirrors =
     let mainStatus = null;
     let answered = false;
     let mainBlocked = null;
+    const sent = job.login ? steps.sentLog(job.login, sameStateSite) : null;
     const addFailed = (entry) => {
       if (requests.failed.length >= MAX_FAILED) return;
       if (requests.failed.some((f) => f.url === entry.url && f.status === entry.status && f.reason === entry.reason)) return;
@@ -372,9 +373,9 @@ function create({ browser, version = '0', onFetch = null, pins = null, mirrors =
       page = await guard(context.newPage());
       page.on('pageerror', (e) => addError((e && (e.stack ? String(e.message) : e.message)) || e));
       page.on('console', (m) => { if (m.type() === 'error' && !/^Failed to load resource/.test(m.text())) addError(m.text()); });
-      page.on('request', (r) => { if (!/^(data|blob):/.test(r.url()) && !refused.has(r)) { inflight.add(r); lastActivity = Date.now(); } });
+      page.on('request', (r) => { if (sent) sent.started(r, r.method(), r.url(), r.postData()); if (!/^(data|blob):/.test(r.url()) && !refused.has(r)) { inflight.add(r); lastActivity = Date.now(); } });
       const isMainRequest = (r) => r.isNavigationRequest() && r.frame() === page.mainFrame();
-      page.on('response', (res) => {
+      page.on('response', (res) => { if (sent) sent.answered(res.request(), res.status());
         const r = res.request();
         if (isMainRequest(r)) { answered = true; mainStatus = res.status(); }
       });
@@ -387,7 +388,7 @@ function create({ browser, version = '0', onFetch = null, pins = null, mirrors =
           else if (res.status() >= 400 && !/^(data|blob):/.test(r.url())) addFailed({ url: plan.shownText(shownUrl(r.url())).slice(0, 300), status: res.status() });
         } catch (e) { /* the page is gone */ }
       });
-      page.on('requestfailed', (r) => {
+      page.on('requestfailed', (r) => { if (sent) sent.answered(r, 0);
         inflight.delete(r); lastActivity = Date.now();
         const why = String(r.failure() && r.failure().errorText || '').replace(/^net::/, '');
         if (!isMainRequest(r) && !refused.has(r) && why && !ABORTED.test(why) && !/^(data|blob):/.test(r.url())) addFailed({ url: plan.shownText(shownUrl(r.url())).slice(0, 300), reason: why });
@@ -414,7 +415,7 @@ function create({ browser, version = '0', onFetch = null, pins = null, mirrors =
         }
         refusedOrFailed();
         if (loadError) {
-          if (/Download is starting|download/i.test(String(loadError.message)) && !answered) throw fail('load-failed', say().t('The page could not be loaded ({why}).', { why: 'it is a download, not a page' }));
+          if (/Download is starting|download/i.test(String(loadError.message)) && !answered) throw fail('load-failed', say().t('The page could not be loaded ({why}).', { why: say().t('it is a download, not a page') }));
           throw fail('load-failed', plainLoadError(loadError.message));
         }
         if (!loaded && !answered) {
@@ -429,10 +430,11 @@ function create({ browser, version = '0', onFetch = null, pins = null, mirrors =
 
       // The wait is the page's own: time spent signing in (and, below, on the steps) is added on to it.
       let spent = 0;
+      let unconfirmed = false;
       if (job.login) {
         const from = Date.now();
         ctx = loginCtx;
-        await steps.signIn(driver, job.login, waitMs, { open: () => go(job.login.url), check: () => { refusedOrFailed(); answeredWell(); }, sameSite: sameStateSite });
+        unconfirmed = !await steps.signIn(driver, job.login, waitMs, { open: () => go(job.login.url), check: () => { refusedOrFailed(); answeredWell(); }, sameSite: sameStateSite, sent });
         ctx = pageCtx;
         spent = Date.now() - from;
         // What the login page complained of is not the page's, and could quote what was typed.
@@ -482,6 +484,11 @@ function create({ browser, version = '0', onFetch = null, pins = null, mirrors =
         refusedOrFailed();
         answeredWell();
         await steps.hide(driver, job.hide); // a step may have led to another page
+        // The page a step led to is waited for, and judged, as the first one was.
+        if (!gaveUp) {
+          const quiet = await waitQuiet();
+          if ((await driver.evaluate('document.readyState').catch(() => null)) !== 'complete') gaveUp = 'load'; else if (!quiet) gaveUp = 'network';
+        }
       }
 
       if (job.inspect && job.inspect.kind !== 'preview') {
@@ -529,8 +536,13 @@ function create({ browser, version = '0', onFetch = null, pins = null, mirrors =
         if (!gaveUp && !(await waitQuiet())) gaveUp = 'network';
       }
       if (job.delayMs) await guard(sleep(job.delayMs));
+      if (job.delayMs && job.full) contentH = await contentHeight(); // the page may have grown meanwhile
       const frames = 'new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))';
       await ev(frames);
+
+      // What is pictured is where the page ended up: an error answered there, or no page at all, fails it.
+      answeredWell();
+      if (page.url() === 'about:blank') throw fail('load-failed', say().t('The page could not be loaded ({why}).', { why: say().t('there is no page to show, as with a download or an empty reply') }));
 
       let truncated = false;
       const params = { type: 'png', animations: 'allow', caret: 'initial', scale: 'device' };
@@ -585,7 +597,7 @@ function create({ browser, version = '0', onFetch = null, pins = null, mirrors =
       let finalUrl = ''; let title = '';
       try { finalUrl = shownUrl(page.url()); title = await guard(page.title()); } catch (e) { if (e && e.code) throw e; }
       return {
-        shown, topColor,
+        shown, topColor, unconfirmed,
         png, pxWidth: px.width, pxHeight: px.height, cssWidth, cssHeight,
         status: mainStatus, finalUrl: plan.shownText(finalUrl), title: plan.shownText(title),
         settled: { state: gaveUp ? 'gave-up' : 'settled', reason: gaveUp, waitedMs: Date.now() - started },

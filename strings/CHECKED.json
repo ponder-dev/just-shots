@@ -1,13 +1,13 @@
 {
   "about": "Written by bin/words. The release refuses this tool when these files change without a new run.",
-  "date": "2026-12-24",
+  "date": "2026-12-26",
   "files": {
-    "en.json": "6c2899fc1f9311f327355981b0b73b2f1d526da59e035240ec1b5b7e63956b3b",
-    "de.json": "5c6bed10974e88f328a3e6a072e9e89ca1eb7e581421a9d4304be8fdbdd6c481",
-    "es.json": "f6fbb255bfcf4849fdbb79828c39e1eb1cc36c97e016ff2b8f99ee223f5b4e8a",
-    "fr.json": "d16100b14e29055618402b59e2694bc9bcd25a0090ce0007d4c441906c73ffc7",
-    "ja.json": "a5b20da6875908bff37dc85b57d5773586911f67d480c4f1eaad88cb7606986c",
-    "pt.json": "ad78b41a3c8d4bfc987bd0e403bd87c50dd652844a5178bf1af7755d2f1448cc"
+    "en.json": "111e3b9150d64073e24556041c905be40550d12ef7e7543c87f49a5268d99c18",
+    "de.json": "efeb838b9c4ac9752a6cddebbcc7665fca3d67d079263c82b11a89ce9fba8e42",
+    "es.json": "180f9ba387f0173b7d6c803be63eb8053dfb5ca088c4a099bbeb2a17cda47bb7",
+    "fr.json": "f8d048e419b8b95b392deb6eb0063dff846a00bb2d93c38d2200174c2bd93b29",
+    "ja.json": "06bf654f080e836f619d3f1b0f3805800fc5c746dbc2727e194480e223b6fd93",
+    "pt.json": "e6a428e7d34979e0885f7c5f2a6ab684c41019937536317bf432a60c134b86f3"
   },
   "checks": {
     "list": {

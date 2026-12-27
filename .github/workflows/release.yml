@@ -65,14 +65,14 @@ jobs:
             # script, which is where Electron looks for it, and the test knows
             # to ignore anything starting with a dash when it reads its own
             # arguments.
-            window: xvfb-run --auto-servernum node scripts/electron.cjs --no-sandbox test/window.test.cjs
+            window: xvfb-run --auto-servernum node scripts/kit/electron.cjs --no-sandbox test/window.test.cjs
             # Same two reasons as the window test: no display, no setuid sandbox.
             # Linux packs build/icon.png, so it needs the raster and not the icns.
-            icon: npm run icon:svg && xvfb-run --auto-servernum node scripts/electron.cjs --no-sandbox scripts/icons.cjs
+            icon: npm run icon:svg && xvfb-run --auto-servernum node scripts/kit/electron.cjs --no-sandbox scripts/kit/icons.cjs
           - os: windows-latest
             name: windows
             build: npm run dist:win
-            # scripts/electron.cjs takes ELECTRON_RUN_AS_NODE out of the
+            # scripts/kit/electron.cjs takes ELECTRON_RUN_AS_NODE out of the
             # environment itself, so the npm script works here as it is.
             window: npm run test:window
             # Windows packs build/icon.png, so it needs the raster and not the icns.
@@ -225,13 +225,13 @@ jobs:
       # The repo's package is the desktop app's; npm gets the command line
       # under the PonderDev scope, with nothing it does not need. Its one
       # postinstall stays: it links the tool's Claude skill on a global install
-      # (scripts/link-skill.cjs). No skill, no release.
+      # (scripts/kit/link-skill.cjs). No skill, no release.
       - name: Shape the package for npm
         run: |
           npm pkg set name=@ponderdev/justshots
           npm pkg delete private devDependencies
           # Read with node, not npm pkg get: npm 12 prints that without quotes.
-          test "$(node -p "require('./package.json').scripts.postinstall")" = 'node scripts/link-skill.cjs'
+          test "$(node -p "require('./package.json').scripts.postinstall")" = 'node scripts/kit/link-skill.cjs'
           node src/cli.cjs --version
           npm pack --dry-run 2>&1 | tee pack.txt
           grep -q 'agents/skills/justshots/SKILL.md' pack.txt

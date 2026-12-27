@@ -1,6 +1,6 @@
 'use strict';
 
-/* Getting Electron once, checked and cached (src/own-electron.cjs), against a local fake server.   node test/own-electron.test.cjs */
+/* Getting Electron once, checked and cached (src/kit/own-electron.cjs), against a local fake server.   node test/own-electron.test.cjs */
 
 const assert = require('node:assert/strict');
 const { test, after } = require('node:test');
@@ -11,7 +11,7 @@ const os = require('node:os');
 const path = require('node:path');
 const zlib = require('node:zlib');
 
-const own = require('../src/own-electron.cjs');
+const own = require('../src/kit/own-electron.cjs');
 
 const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'justshots-own-')));
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));

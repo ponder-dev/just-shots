@@ -118,11 +118,46 @@ async function runSteps(driver, steps, waitMs) {
   await driver.settle(waitMs);
 }
 
+// The sign-in form as it was: a field that was filled still shows, with the button or as a password box.
+const formShowing = (login) => `(() => { const seen = (s) => Array.from(document.querySelectorAll(s)).find((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== 'hidden'; }); const button = seen(${JSON.stringify(login.submit)}); return ${JSON.stringify(login.fields.map((f) => f.selector))}.some((s) => { const e = seen(s); return !!e && (!!button || e.type === 'password'); }); })()`;
+
+// What answered the sign-in once its button was pressed. When a page's own script sends it, this is the
+// only sign of a refusal or of an answer still to come: the form may be gone either way.
+function sentLog(login, sameSite) {
+  const values = login.fields.map((f) => f.value);
+  const list = new Map();
+  let on = false;
+  const holds = (text) => plan.scrubSecrets(text, values) !== text;
+  const site = (u) => { try { return new URL(u).origin; } catch (e) { return ''; } };
+  return {
+    start() { on = true; },
+    // A request that carries what was typed, or else one that sends something to the login page's site.
+    started(id, method, url, body) {
+      if (!on || list.has(id)) return; // a redirect keeps the request's number: its first form is judged
+      const typed = holds(String(body || '')) || holds(String(url).replace(/^[^?]*/, ''));
+      if (typed || (!/^(GET|HEAD|OPTIONS)$/.test(method) && sameSite(site(url), site(login.url)))) list.set(id, { typed, done: false, status: 0 });
+    },
+    answered(id, status) { const r = list.get(id); if (r) { r.done = true; r.status = r.status || status || 0; } },
+    // Judged by those that carried what was typed, else by the first that sent something. One of them
+    // answered well is enough: a page may ask again after a refusal.
+    verdict() {
+      const all = [...list.values()];
+      const judged = all.some((r) => r.typed) ? all.filter((r) => r.typed) : all.slice(0, 1);
+      if (judged.some((r) => r.status > 0 && r.status < 400)) return {};
+      if (judged.some((r) => !r.done)) return { pending: true };
+      const bad = judged.filter((r) => r.status >= 400).pop();
+      return bad ? { status: bad.status } : {};
+    },
+  };
+}
+
 /**
  * Open the login page, type each field, press submit, wait. From the shooter: open() loads the login page,
- * check() throws when what is showing was refused or answered an error, sameSite(a, b) compares origins.
+ * check() throws when what is showing was refused or answered an error, sameSite(a, b) compares origins,
+ * sent is this file's sentLog, which the shooter tells of every request.
  */
-async function signIn(driver, login, waitMs, { open, check, sameSite }) {
+async function signIn(driver, login, waitMs, { open, check, sameSite, sent }) {
+  let pressed = 0;
   try {
     await open();
     await driver.settle(waitMs);
@@ -132,11 +167,24 @@ async function signIn(driver, login, waitMs, { open, check, sameSite }) {
       // Asked just before each thing is typed or sent: a page that moved elsewhere gets nothing.
       if (!sameSite(await driver.evaluate('location.origin'), new URL(login.url).origin)) throw fail('login-failed', say().t('The login page went on to another address, so nothing more was typed there.'));
       if (field) await fill(driver, found.selector, field.value, waitMs);
-      else await driver.click(found);
+      else { sent.start(); pressed = Date.now(); await driver.click(found); }
     }
     await driver.settle(waitMs);
     check();
-    if (login.waitFor) await find(driver, login.waitFor, waitMs, false);
+    if (login.waitFor) { await find(driver, login.waitFor, waitMs, false); return true; }
+    // With no sign named, a form that is still there is all that can be seen: then it is not called signed in.
+    const showing = () => driver.evaluate(formShowing(login)).catch((e) => { if (e && e.code) throw e; return true; });
+    if (await showing()) return false;
+    // The form is gone. A page's own script may still be waiting for the answer, or have been refused.
+    let said = sent.verdict();
+    const waited = !!said.pending;
+    for (; said.pending && Date.now() < pressed + waitMs; said = sent.verdict()) await driver.sleep(100);
+    if (said.pending) throw fail('load-failed', say().t('It took too long to answer.'));
+    if (said.status) throw fail('http-status', say().t('The page answered {status}.', { status: said.status }));
+    if (!waited) return true;
+    await driver.settle(waitMs);
+    check();
+    return !(await showing());
   } catch (e) {
     if (!e || !e.code || e.code === 'cancelled' || e.code === 'capture-failed') throw e;
     throw fail('login-failed', say().t('Signing in did not work. {why}', { why: e.message }));
@@ -164,4 +212,4 @@ function extraTime(job, waitMs) {
   return (job.login ? waitMs * 3 : 0) + (job.steps && job.steps.length ? waitMs + job.steps.length * 5000 : 0);
 }
 
-module.exports = { hide, runSteps, signIn, extraTime, TOP_COLOR, FIT_SVG };
+module.exports = { hide, runSteps, signIn, sentLog, extraTime, TOP_COLOR, FIT_SVG };

@@ -13,6 +13,7 @@ const path = require('node:path');
 
 const plan = require('./plan.js');
 const { readPngSize } = require('./png.cjs');
+const { hideSecrets } = require('./kit/secrets.cjs');
 
 const MAX_TARGETS = 500;
 const SHEET_SIZE = 24;
@@ -25,6 +26,26 @@ const say = () => plan.words();
 
 function fail(code, message, extra = {}) {
   return Object.assign(new Error(message), { code }, extra);
+}
+
+const ADDRESS = /\b(?:https?|wss?):\/\/[^\s"'<>]+/gi;
+
+// What is about to be shown: an address, or a sentence with addresses in it. A file's name stays as it is.
+function hidden(value) {
+  const text = String(value);
+  // An address whose only spaces are in its password is still one address.
+  if (/^[a-z][a-z0-9+.-]*:\/\/[^\s/?#:@]+:[^/?#]*\s[^/?#]*@[^\s@]+$/i.test(text)) return hideSecrets(text);
+  return /\s/.test(text) || fs.existsSync(text) ? text.replace(ADDRESS, (a) => hideSecrets(a)) : hideSecrets(text);
+}
+
+// The keys that hold a file's name or the person's own selectors; every other text is shown with secrets in addresses as ***.
+const AS_WRITTEN = new Set(['path', 'folder', 'file', 'of', 'hide', 'steps']);
+// The same for a whole report: what the command line prints and what the window is handed.
+function shown(value) {
+  if (typeof value === 'string') return hidden(value);
+  if (Array.isArray(value)) return value.map(shown);
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, AS_WRITTEN.has(k) ? v : shown(v)]));
+  return value;
 }
 
 function control() {
@@ -70,7 +91,10 @@ function resolveOne(text, base, errors, source) {
   if (/^file:\/\//i.test(p)) p = plan.fileUrlToPath(p) || p;
   const file = path.resolve(base, p);
   let st;
-  try { st = fs.statSync(file); } catch (e) { errors.push({ input: text, code: 'missing', message: say().t('There is nothing at {file}.', { file: plan.shownText(file) }) }); return null; }
+  try { st = fs.statSync(file); } catch (e) { errors.push({ input: text, code: 'missing', message: say().t('There is nothing at {file}.', { file: plan.shownText(hidden(text) !== text ? hidden(text) : file) }) }); return null; }
+  // A site folder is its index page, as it is when dropped on the window.
+  const index = st.isDirectory() && ['index.html', 'index.htm'].map((n) => path.join(file, n)).find((f) => fs.existsSync(f));
+  if (index) return { kind: 'file', input: text, url: null, file: index };
   if (st.isDirectory()) { errors.push({ input: text, code: 'usage', message: say().t('{input} is a folder. Name a page in it, or a list of pages.', { input: plan.shownText(text) }) }); return null; }
   if (HTML.test(file)) return { kind: 'file', input: text, url: null, file };
   if (SVG.test(file)) return svgTarget(text, file);
@@ -264,7 +288,7 @@ function originOf(target) {
 function pageNote(target) {
   if (!target) return '';
   if (target.kind === 'file') return path.basename(target.file || target.input || '');
-  return String(target.url || target.input || '').replace(/^https?:\/\//i, '').replace(/\/$/, '');
+  return hidden(target.url || target.input || '').replace(/^https?:\/\//i, '').replace(/\/$/, '');
 }
 
 function sameAddress(a, b) {
@@ -344,6 +368,11 @@ async function run(targets, options = {}) {
     if (err.cancelled || (ctl && ctl.cancelled)) throw stopped();
     result.warnings.push({ id, message: said(plan.shownText(String(err.message).split('\n')[0])), ...(input ? { input } : {}) });
   };
+  // The sites the run names with https: what was saved for one is not handed to its plain http address.
+  const secureSites = new Set(planned.shots.map((p) => originOf(p.target)).filter((o) => o.startsWith('https:')));
+  const { sameStateSite } = require('./shoot-electron.cjs');
+  // In a session file, a cookie that names no host, and the plain storage, are the first page's.
+  const firstSite = originOf((planned.shots.find((p) => p.target.url) || planned.shots[0] || { target: {} }).target);
   try {
     let index = 0;
     for (const p of planned.shots) {
@@ -355,6 +384,16 @@ async function run(targets, options = {}) {
       const stateOrigin = originOf(p.target);
       const beforeOf = p.pair === 'after' ? planned.compares.find((c) => c.after === p) : null;
       const stateHere = !beforeOf || originOf(beforeOf.before.target) === stateOrigin;
+      const plain = secureSites.has(stateOrigin.replace(/^http:/, 'https:')) && stateOrigin.startsWith('http:');
+      // A cookie the file marks as not secure is one a browser sends there anyway.
+      let session = plain && options.session ? { ...options.session, cookies: (options.session.cookies || []).filter((c) => c.secure === false), storage: {} } : options.session || null;
+      if (plain && (options.session || options.storage || options.storageBy)) result.warnings.push({ id: 'state-not-used', message: `What was saved for the https address was not handed to ${plan.shownText(p.input)}, its plain http address.`, input: p.input });
+      if (session && !beforeOf && !sameStateSite(stateOrigin, firstSite) && !sameStateSite(firstSite, stateOrigin)) {
+        const cookies = session.cookies || [];
+        const named = cookies.filter((c) => c.domain);
+        if (named.length < cookies.length || Object.keys(session.storage || {}).length) result.warnings.push({ id: 'state-not-used', message: `${plan.shownText(p.input)} is on another site than the first page, so it got only what the session file names a host for.`, input: p.input });
+        session = { ...session, cookies: named, storage: {} };
+      }
       if (beforeOf && ((login && !stateHere) || options.session || ((options.storage || options.storageBy) && !stateHere))) {
         result.warnings.push({ id: 'state-not-used', message: say().t('The session or saved state was not used for {input}, the page to compare with.', { input: plan.shownText(p.input) }), input: p.input });
       }
@@ -366,7 +405,7 @@ async function run(targets, options = {}) {
         hide, steps: beforeSteps, login: signIn, touch: !!options.touch, phoneFrame, svg: !!p.target.svg,
         id: `${index}`, target: { kind: p.target.kind, url: p.target.url, file: p.target.file }, size: viewport, scheme: p.scheme, full: p.full,
         waitMs: Math.round((options.waitMs || 15000)), delayMs: options.delayMs || 0, offline: !!options.offline, allowLocal: !!options.allowLocal, allow: options.allow || [], root: options.root || null,
-        browser: p.browser, selector: options.selector || null, scroll: scroll || 0, waitFor: options.waitFor || null, storage: stateHere ? storageFor(options, p.scheme) : null, session: p.pair === 'after' ? null : (options.session || null), stateOrigin, mark: p.target.svg ? null : (options.mark || null),
+        browser: p.browser, selector: options.selector || null, scroll: scroll || 0, waitFor: options.waitFor || null, storage: stateHere && !plain ? storageFor(options, p.scheme) : null, session: p.pair === 'after' ? null : session, stateOrigin, mark: p.target.svg ? null : (options.mark || null),
       };
       let shot;
       let redirected = false;
@@ -401,11 +440,12 @@ async function run(targets, options = {}) {
         pxWidth: shot.pxWidth, pxHeight: shot.pxHeight, bytes: shot.png.length,
         settled: shot.settled, truncated: !!shot.truncated, requests: { ...shot.requests, failed: (shot.requests && shot.requests.failed) || [] },
         pageErrors: shot.pageErrors || [], crop: shot.crop || null, scroll: scroll === null ? null : scroll, pair: p.pair,
-        hide, steps: plan.describeSteps(beforeSteps), signedIn: !!signIn, touch: !!(viewport.mobile || options.touch), reducedMotion: true, phoneFrame,
+        hide, steps: plan.describeSteps(beforeSteps), signedIn: !!signIn && !shot.unconfirmed, touch: !!(viewport.mobile || options.touch), reducedMotion: true, phoneFrame,
       };
       result.shots.push(entry);
       taken.set(p.file, { entry, png: shot.png });
       const warn = (id, message) => result.warnings.push({ id, message, input: p.input, file: written });
+      if (shot.unconfirmed) warn('login-unconfirmed', `The sign-in form was still showing after signing in for ${plan.shownText(p.input)}, so it is not called signed in. The picture may be of the signed-out page.`);
       if (shot.settled.state === 'gave-up') warn('gave-up', say().t('It stopped waiting for {input} ({reason}) and took the shot anyway.', { input: plan.shownText(p.input), reason: shot.settled.reason }));
       if (shot.truncated) warn('truncated', say().t('The whole page of {input} is taller than can be shot, so it was cut at {height} pixels.', { input: plan.shownText(p.input), height: plan.LIMITS.fullHeight }));
       if (shot.requests.blocked.length) warn('blocked-requests', say().tn(shot.requests.blocked.length, '{n} request was not loaded for {input}: {reason}.', '{n} requests were not loaded for {input}: {reason}.', { input: plan.shownText(p.input), reason: shot.requests.blocked[0].reason }));
@@ -478,6 +518,9 @@ async function run(targets, options = {}) {
         notMade(err, 'sheet-not-made', (why) => say().t('The contact sheet could not be made ({why}).', { why }));
       }
     }
+  } catch (err) {
+    if (err.cancelled) err.result = result; // what was saved before the stop is still to be told
+    throw err;
   } finally {
     await closeAll();
     // A run that failed leaves no empty folder behind; one that was stopped keeps what it had made.
@@ -495,6 +538,6 @@ function planShots(targets, options = {}) {
 
 module.exports = {
   control, resolveInputs, parseList, planShots, run, composeCompare, contactSheet, readPngSize,
-  presets: () => plan.SIZES.map((s) => ({ ...s })), findShooter, writeNew,
+  presets: () => plan.SIZES.map((s) => ({ ...s })), findShooter, writeNew, hidden, shown,
   MAX_TARGETS, SHEET_SIZE,
 };

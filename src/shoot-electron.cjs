@@ -170,8 +170,10 @@ function create({ version = '0', electron = require('electron'), userAgent = nul
     let answered = false;   // the page's own address sent its first bytes
     let mainFailure = null;
     let mainBlocked = null;
+    const sent = job.login ? steps.sentLog(job.login, sameStateSite) : null;
 
     ses.webRequest.onBeforeRequest(async (details, callback) => {
+      if (sent) sent.started(details.id, details.method, details.url, (details.uploadData || []).map((d) => (d.bytes ? d.bytes.toString('utf8') : '')).join(''));
       let verdict;
       try {
         let uu = null;
@@ -207,6 +209,7 @@ function create({ version = '0', electron = require('electron'), userAgent = nul
     const failures = failureLog(MAX_FAILED, refused);
     requests.failed = failures.list;
     ses.webRequest.onResponseStarted((details) => {
+      if (sent) sent.answered(details.id, details.statusCode);
       if (details.resourceType === 'mainFrame') { answered = true; mainStatus = details.statusCode; }
       else failures.responseStarted(details);
     });
@@ -216,6 +219,7 @@ function create({ version = '0', electron = require('electron'), userAgent = nul
       finishRequest(details);
     });
     ses.webRequest.onErrorOccurred((details) => {
+      if (sent) sent.answered(details.id, details.statusCode);
       failures.errorOccurred(details);
       finishRequest(details);
     });
@@ -328,10 +332,11 @@ function create({ version = '0', electron = require('electron'), userAgent = nul
 
       // The wait is the page's own: time spent signing in (and, below, on the steps) is added on to it.
       let spent = 0;
+      let unconfirmed = false;
       if (job.login) {
         const from = Date.now();
         ctx = loginCtx;
-        await steps.signIn(driver, job.login, waitMs, { open: () => go(job.login.url), check: () => { refusedOrFailed(); answeredWell(); }, sameSite: sameStateSite });
+        unconfirmed = !await steps.signIn(driver, job.login, waitMs, { open: () => go(job.login.url), check: () => { refusedOrFailed(); answeredWell(); }, sameSite: sameStateSite, sent });
         ctx = pageCtx;
         spent = Date.now() - from;
         // What the login page complained of is not the page's, and could quote what was typed.
@@ -382,6 +387,11 @@ function create({ version = '0', electron = require('electron'), userAgent = nul
         refusedOrFailed();
         answeredWell();
         await steps.hide(driver, job.hide); // a step may have led to another page
+        // The page a step led to is waited for, and judged, as the first one was.
+        if (!gaveUp) {
+          const quiet = await waitQuiet();
+          if ((await driver.evaluate('document.readyState').catch(() => null)) !== 'complete') gaveUp = 'load'; else if (!quiet) gaveUp = 'network';
+        }
       }
 
       // The window asking a question of the page instead of taking its picture (pointing at a part of it, or
@@ -448,7 +458,12 @@ function create({ version = '0', electron = require('electron'), userAgent = nul
         if (!gaveUp && !(await waitQuiet())) gaveUp = 'network';
       }
       if (job.delayMs) await guard(sleep(job.delayMs));
+      if (job.delayMs && job.full) metrics = await guard(send('Page.getLayoutMetrics')); // the page may have grown meanwhile
       await guard(send('Runtime.evaluate', { expression: 'new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))', awaitPromise: true }));
+
+      // What is pictured is where the page ended up: an error answered there, or no page at all, fails it.
+      answeredWell();
+      if (wc.getURL() === 'about:blank') throw fail('load-failed', say().t('The page could not be loaded ({why}).', { why: say().t('there is no page to show, as with a download or an empty reply') }));
 
       let truncated = false;
       const params = { format: 'png', fromSurface: true };
@@ -518,7 +533,7 @@ function create({ version = '0', electron = require('electron'), userAgent = nul
       const px = readPngSize(png);
       if (!px) throw fail('capture-failed', say().t('The picture could not be taken.'));
       return {
-        shown, topColor,
+        shown, topColor, unconfirmed,
         png, pxWidth: px.width, pxHeight: px.height, cssWidth, cssHeight,
         status: mainStatus, finalUrl: plan.shownText(wc.getURL()), title: plan.shownText(wc.getTitle()),
         settled: { state: gaveUp ? 'gave-up' : 'settled', reason: gaveUp, waitedMs: Date.now() - started },
@@ -548,7 +563,8 @@ function create({ version = '0', electron = require('electron'), userAgent = nul
     // Drawing is the tool's own: no network at all, a file only from the work folder or a named asset.
     const allowedFiles = new Set();
     let text = svg;
-    for (const [key, value] of Object.entries(assets)) {
+    // Longest names first, so asset:c1 is never taken out of asset:c10.
+    for (const [key, value] of Object.entries(assets).sort((x, y) => y[0].length - x[0].length)) {
       let file = value;
       if (Buffer.isBuffer(value)) { file = path.join(work, key.replace(/[^\w.-]/g, '_')); fs.writeFileSync(file, value); }
       allowedFiles.add(fs.realpathSync(file));

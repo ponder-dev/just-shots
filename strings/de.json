@@ -2,11 +2,10 @@
   "_about": {
     "language": "German",
     "machine": true,
-    "date": "2026-12-23",
-    "run": 137,
+    "date": "2026-12-26",
+    "run": 160,
     "glossary": 2,
-    "note": "Machine translated, checked back by a second reading. Corrections welcome.",
-    "reused": 1
+    "note": "Machine translated, checked back by a second reading. Corrections welcome."
   },
   "--compare needs as many pages as there are inputs: {given} given, {other} to compare with.": "--compare braucht so viele Seiten, wie es Eingaben gibt: {given} angegeben, {other} zum Vergleichen.",
   "--fill takes a selector, an equals sign and the text, like #name=Ada.": "--fill erwartet einen Selektor, ein Gleichheitszeichen und den Text, zum Beispiel #name=Ada.",
@@ -226,6 +225,7 @@
   "Half way down": "Halb weit unten",
   "How far down the page": "Wie weit unten auf der Seite",
   "In {folder}": "In {folder}",
+  "it is a download, not a page": "es ist ein Download, keine Seite",
   "it never arrived": "kam nie an",
   "It stopped waiting for {input} ({reason}) and took the shot anyway.": "Das Warten auf {input} wurde beendet ({reason}) und das Bild trotzdem aufgenommen.",
   "It waits for the page and its fonts to load and the network to go quiet. If that takes longer, it takes the picture anyway and says so. A change a script makes on a timer is not waited for.": "Es wird gewartet, bis die Seite und ihre Schriften geladen sind und das Netzwerk ruhig ist. Dauert das länger, wird das Bild trotzdem aufgenommen und darauf hingewiesen. Auf zeitgesteuerte Änderungen durch ein Skript wird nicht gewartet.",
@@ -306,7 +306,11 @@
     "one": "Warten nach {n} Sekunde beendet: Die Seite hatte sich nicht als bereit gemeldet. Das Bild zeigt die Seite zu diesem Zeitpunkt.",
     "other": "Warten nach {n} Sekunden beendet: Die Seite hatte sich nicht als bereit gemeldet. Das Bild zeigt die Seite zu diesem Zeitpunkt."
   },
-  "Stopped. Pictures already saved were kept.": "Abgebrochen. Bereits gespeicherte Bilder wurden behalten.",
+  "Stopped. {n} file was saved in {folder}.|Stopped. {n} files were saved in {folder}.": {
+    "one": "Angehalten. {n} Datei wurde in {folder} gespeichert.",
+    "other": "Angehalten. {n} Dateien wurden in {folder} gespeichert."
+  },
+  "Stopped. Nothing was written.": "Angehalten. Es wurde nichts gespeichert.",
   "Tablet": "Tablet",
   "Take some pictures first.": "Nehmen Sie zuerst Bilder auf.",
   "Take the pictures": "Bilder aufnehmen",
@@ -361,6 +365,7 @@
     "other": "Oben stehen {n} Seiten."
   },
   "There is no internet connection.": "Es besteht keine Internetverbindung.",
+  "there is no page to show, as with a download or an empty reply": "es gibt keine Seite zum Anzeigen, etwa bei einem Download oder einer leeren Antwort",
   "There is nothing at {file}.": "Unter {file} gibt es nichts.",
   "There is nothing there to pick. Click on the page itself.": "Dort gibt es nichts zum Auswählen. Klicken Sie auf die Seite selbst.",
   "There is nothing to draw with.": "Es ist nichts da, womit gezeichnet werden kann.",
