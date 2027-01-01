@@ -160,7 +160,7 @@
   "a web page may not read files": "eine Webseite darf keine Dateien lesen",
   "Add a size": "Größe hinzufügen",
   "Addresses to compare with": "Adressen zum Vergleichen",
-  "Addresses, .html files, a site folder with an index.html, or a text file with one address on each line. Only the pages you name, and what they load themselves, are fetched.": "Adressen, .html-Dateien, ein Website-Ordner mit einer index.html oder eine Textdatei mit einer Adresse pro Zeile. Abgerufen werden nur die genannten Seiten und was sie selbst laden.",
+  "Addresses, .html files, a site folder with an index.html, or a text file with one address on each line. Only the pages you name, and what they load themselves, are fetched. Firefox and WebKit are fetched once.": "Adressen, .html-Dateien, ein Website-Ordner mit einer index.html oder eine Textdatei mit einer Adresse pro Zeile. Abgerufen werden nur die genannten Seiten und was sie selbst laden. Firefox und WebKit werden einmalig heruntergeladen.",
   "after": "nachher",
   "After": "Nachher",
   "an address with a name and password in it": "eine Adresse mit Benutzername und Passwort",

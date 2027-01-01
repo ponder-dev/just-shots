@@ -806,12 +806,12 @@
       "<textarea class=\"k-input sh-lines\" id=\"compare-text\" rows=\"2\" spellcheck=\"false\" data-t-aria-label=\"Addresses to compare with\" placeholder=\"staging.example.com/pricing\"></textarea>"
     ]
   },
-  "Addresses, .html files, a site folder with an index.html, or a text file with one address on each line. Only the pages you name, and what they load themselves, are fetched.": {
+  "Addresses, .html files, a site folder with an index.html, or a text file with one address on each line. Only the pages you name, and what they load themselves, are fetched. Firefox and WebKit are fetched once.": {
     "where": [
       "src/renderer/app.js:100"
     ],
     "context": [
-      "takes: t('Addresses, .html files, a site folder with an index.html, or a text file with one address on each line. Only the pages you name, and what they load themselves, are fetched.'),"
+      "takes: t('Addresses, .html files, a site folder with an index.html, or a text file with one address on each line. Only the pages you name, and what they load themselves, are fetched. Firefox and WebKit are fetched once.'"
     ]
   },
   "after": {

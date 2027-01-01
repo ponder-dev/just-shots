@@ -59,6 +59,17 @@ test('--describe is the shared schema, matches --help, and declares the one netw
   assert.deepEqual(d.presets.map((p) => p.id), ['phone', 'tablet', 'desktop', 'wide']);
 });
 
+test('--describe needs nothing the installed app does not carry', () => {
+  // The app packs src/ and package.json (electron-builder.yml, files), and not kit.lock.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'justshots-packed-'));
+  try {
+    for (const f of ['src', 'package.json']) fs.cpSync(path.join(__dirname, '..', f), path.join(dir, f), { recursive: true });
+    const r = spawnSync(process.execPath, [path.join(dir, 'src', 'cli.cjs'), '--describe'], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(JSON.parse(r.stdout).kit, JSON.parse(run(['--describe']).stdout).kit);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('the presets in --describe are the presets the plan uses', () => {
   const d = JSON.parse(run(['--describe']).stdout);
   const plan = require('../src/plan.js');

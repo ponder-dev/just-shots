@@ -97,7 +97,7 @@ const start = Kit.start(el('start'), {
   icon: 'photos',
   say: t('Type or paste web addresses, or drop pages or a folder here'),
   choose: t('Choose pages or a list'),
-  takes: t('Addresses, .html files, a site folder with an index.html, or a text file with one address on each line. Only the pages you name, and what they load themselves, are fetched.'),
+  takes: t('Addresses, .html files, a site folder with an index.html, or a text file with one address on each line. Only the pages you name, and what they load themselves, are fetched. Firefox and WebKit are fetched once.'),
   // On the landed row the same button is "Change": back to typing, not straight to a picker.
   onChoose: () => {
     if (busy) return;

@@ -87,7 +87,7 @@ Electron, which cannot run there; the Linux one is fetched once. If Chromium can
 ## The network
 
 It loads the address you give and whatever that page loads (its pictures,
-styles, scripts), and nothing else: no cookies kept (only a `--session` file's, for that one shot), no telemetry, no update
+styles, scripts), and a browser it does not have yet, once: its own, and Firefox or WebKit if asked for. Nothing else is loaded: no cookies kept (only a `--session` file's, for that one shot), no telemetry, no update
 check. A public page is never allowed to reach a private or local address. A
 local file loads offline and reads only its own folder (`--root` widens it,
 `--allow-local` lets it reach localhost). Running it against a live address is

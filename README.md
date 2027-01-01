@@ -54,7 +54,7 @@ the button sticking to the window's foot.
 
 The window itself never makes a request. It gives what you typed to the engine, which loads each page in a
 hidden window of its own (no node, no cookies kept beyond a session file you name, every permission refused) and only the page you named and
-what that page loads itself. A line typed into the window is only taken if it is plainly a web address, so a
+what that page loads itself. The one exception is a browser it does not have yet: Firefox or WebKit if you choose one, and the command line's own. Each is downloaded once, the first time. A line typed into the window is only taken if it is plainly a web address, so a
 path on your computer typed there is refused rather than read; pages on your computer go in by dropping or
 choosing them. See CONTRACT.md for the full rule.
 <!-- app:end -->
@@ -182,7 +182,8 @@ cache folder). If it cannot be fetched or cannot start, the error says so: use `
 
 ### The network, exactly
 
-It loads the address you give and whatever that page itself loads, and nothing else: no cookies kept (the ones in a `--session` file you name are set for that one shot only), no
+It loads the address you give and whatever that page itself loads. The one exception is a browser it does not
+have yet: Firefox or WebKit if you ask for one, and the command line's own. Each is downloaded once, the first time. Nothing else is loaded: no cookies kept (the ones in a `--session` file you name are set for that one shot only), no
 accounts, no telemetry, no update check. A public page cannot send it to a private or local address, however
 it asks; the person's own `localhost` page can reach its own network. A local file loads offline and may read
 only its own folder (`--root` widens that, `--allow-local` lets it reach localhost). `--offline` refuses every

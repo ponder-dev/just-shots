@@ -449,11 +449,13 @@ Options
 ${OPTIONS.map((o) => `  ${left(o).padEnd(26)} ${o.help}`).join('\n')}
 
 The network. It loads the address you give and whatever that page itself loads
-(its pictures, styles and scripts), and nothing else: no cookies kept, no
-accounts, no telemetry, no update check (cookies from a --session file are set
-for that one shot only, then dropped). A public page cannot send it to a
-private or local address. A local file loads offline and may read only its own
-folder. Pages run sandboxed, with every permission refused.
+(its pictures, styles and scripts). A browser it does not have yet (its own,
+and Firefox or WebKit if asked for) is downloaded once, the first time.
+Nothing else is loaded: no cookies kept, no accounts, no telemetry, no update
+check (cookies from a --session file are set for that one shot only, then
+dropped). A public page cannot send it to a private or local address. A local
+file loads offline and may read only its own folder. Pages run sandboxed, with
+every permission refused.
 
 Exit status: 0 done, 1 nothing could be shot, 2 usage, 3 partly done, 4 with
 --strict: a shot has page errors or failed requests. With
@@ -471,13 +473,13 @@ function describe() {
     product: 'Just Shots',
     version: VERSION,
     licence: pkg.license,
-    kit: JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'kit.lock'), 'utf8')).kit,
+    kit: require('./kit/scan.cjs').VERSION,
     command: 'justshots',
     browsers: plan.BROWSERS.map((b) => ({ id: b.id, label: b.label, default: b.id === 'chromium' })),
     job: 'Take pictures of a web page or a list of pages at phone, tablet and desktop sizes, light and dark, first screen or full page, and compare two versions.',
     network: {
       fetches: true,
-      scope: 'the address you give, and what that page itself loads; nothing else',
+      scope: 'the address you give, and what that page itself loads; and a browser it does not have yet, downloaded once: its own (an npm install), and Firefox or WebKit the first time --browser asks for one; nothing else',
       local: 'a local file loads offline; --offline refuses any public address',
       file: 'src/shoot-electron.cjs',
     },
@@ -519,7 +521,7 @@ function describe() {
     },
     exitCodes: EXIT,
     guarantees: [
-      'loads only the address given and what that page itself loads, and reports every host and every refused request',
+      'loads only the address given and what that page itself loads (and, once, a browser it does not have yet), and reports every host and every refused request',
       'never lets a public page reach a private or local address',
       'a local file loads offline and reads only its own folder',
       'pages run sandboxed with no node access, no kept cookies, and every permission refused',
